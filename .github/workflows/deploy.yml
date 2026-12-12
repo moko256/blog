@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "blog/**.md"
-      - "blog/**.mdx"
+      - "blog/*.md"
+      - "blog/*.mdx"
   workflow_dispatch:
 
 concurrency:

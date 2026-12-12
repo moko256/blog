@@ -2,9 +2,13 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+const pattern = ['*.{md,mdx}'];
+if (import.meta.env.DEV) {
+	pattern.push('dev/*.{md,mdx}');
+}
+
 const blog = defineCollection({
-	// Load Markdown and MDX files in the `/blog` directory.
-	loader: glob({ base: './blog', pattern: '**/*.{md,mdx}' }),
+	loader: glob({ base: './blog', pattern }),
 	// Type-check frontmatter using a schema
 	schema: ({ image }) =>
 		z.object({
