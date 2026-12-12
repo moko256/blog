@@ -9,4 +9,7 @@ export default defineConfig({
 	site: 'https://moko256.github.io',
 	base: '/blog',
 	integrations: [mdx(), sitemap()],
+	build: {
+		inlineStylesheets: "always",
+	},
 });
