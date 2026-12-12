@@ -1,8 +1,8 @@
 :root {
-    color-scheme: light;
+    color-scheme: light dark;
     --primary: light-dark(black, white);
     --secondary: light-dark(#4C4C4C, #B3B3B3);
-    --tertiary: light-dark(#E6E6E6, #191919);
+    --tertiary: light-dark(#E6E6E6, #333333);
     --mark: light-dark(#FFFF77, #E5814C)
 }
 
