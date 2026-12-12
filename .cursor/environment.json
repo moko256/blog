@@ -1,0 +1,10 @@
+{
+  "install": "[ ! -d '/agent/repos/blog' ] || cd '/agent/repos/blog' || exit $?\npnpm install --frozen-lockfile",
+  "start": "[ ! -d '/agent/repos/blog' ] || cd '/agent/repos/blog' || exit $?\nstatus=\"$(pnpm exec astro dev status 2>&1 || true)\"\ncase \"$status\" in\n  *\"No dev server is running\"*)\n    pnpm exec astro dev --background --host 0.0.0.0 --port 4321\n    ;;\nesac",
+  "ports": [
+    {
+      "name": "web",
+      "port": 4321
+    }
+  ]
+}
