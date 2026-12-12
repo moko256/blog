@@ -4,8 +4,8 @@ interface Props {
 }
 
 const { date } = Astro.props;
+
+const iso8601date = date.toISOString().slice(0, 10);
 ---
 
-<time datetime={date.toISOString()}>
-	{date.toISOString().slice(0, 10)}
-</time>
+<time datetime={iso8601date}>{iso8601date}</time>
