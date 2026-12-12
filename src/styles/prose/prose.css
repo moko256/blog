@@ -1,4 +1,5 @@
 .prose {
+	overflow: hidden;
 	padding-bottom: 4ic;
 }
 
