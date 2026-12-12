@@ -1,3 +1,4 @@
+minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@astrojs/sitemap@3.7.8'
   - '@astrojs/vite-plugin-astro@0.1.6'
