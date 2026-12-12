@@ -10,13 +10,15 @@ import { gfmAlerts } from './plugins/gfm-alerts/src/index.ts';
 export default defineConfig({
 	site: 'https://moko256.github.io',
 	base: '/blog',
-	integrations: [mdx(), sitemap()],
 	markdown: {
 		processor: satteri({
 			mdastPlugins: [gfmAlerts()],
 		}),
 	},
 	build: {
-		inlineStylesheets: "always",
+		// Leave CSS in files so scripts/purge-inline-css.mjs can purge each page
+		// and inline the result before the Pages artifact is uploaded.
+		inlineStylesheets: "never",
 	},
+	integrations: [mdx(), sitemap()],
 });

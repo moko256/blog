@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "purge-css": "node scripts/purge-inline-css.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "test": "node --experimental-strip-types --test plugins/gfm-alerts/src/index.test.mjs"
@@ -21,5 +22,8 @@
     "kiso.css": "^1.2.5",
     "satteri": "0.11.7",
     "sharp": "^0.35.0"
+  },
+  "devDependencies": {
+    "purgecss": "9.1.0"
   }
 }
