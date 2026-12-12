@@ -1,11 +1,6 @@
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "blog/*.md"
-      - "blog/*.mdx"
   workflow_dispatch:
 
 concurrency:
