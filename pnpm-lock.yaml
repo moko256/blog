@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@astrojs/markdown-satteri':
+        specifier: 0.4.10
+        version: 0.4.10
       '@astrojs/mdx':
         specifier: 8.1.6
         version: 8.1.6(@astrojs/markdown-satteri@0.4.10)(astro@7.4.14(@types/node@26.6.11)(terser@5.51.4)(yaml@2.9.1))
@@ -23,6 +26,9 @@ importers:
       kiso.css:
         specifier: ^1.2.5
         version: 1.2.5
+      satteri:
+        specifier: 0.11.7
+        version: 0.11.7
       sharp:
         specifier: ^0.35.0
         version: 0.35.6(@types/node@26.6.11)

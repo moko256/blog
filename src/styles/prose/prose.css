@@ -65,6 +65,61 @@
 	padding-inline-start: 1ic;
 }
 
+.prose blockquote.gfm-alert-note {
+	--gfm-alert: light-dark(#0969da, #4493f8);
+}
+
+.prose blockquote.gfm-alert-tip {
+	--gfm-alert: light-dark(#1a7f37, #3fb950);
+}
+
+.prose blockquote.gfm-alert-important {
+	--gfm-alert: light-dark(#8250df, #ab7df8);
+}
+
+.prose blockquote.gfm-alert-warning {
+	--gfm-alert: light-dark(#9a6700, #d29922);
+}
+
+.prose blockquote.gfm-alert-caution {
+	--gfm-alert: light-dark(#cf222e, #f85149);
+}
+
+.prose blockquote:is(
+	.gfm-alert-note,
+	.gfm-alert-tip,
+	.gfm-alert-important,
+	.gfm-alert-warning,
+	.gfm-alert-caution
+) {
+	border-inline-start-color: var(--gfm-alert);
+	background-color: alpha(from var(--gfm-alert) / 12%);
+	padding: 0.75ic 1ic;
+	border-radius: 0.75ic;
+}
+
+.prose blockquote:is(
+	.gfm-alert-note,
+	.gfm-alert-tip,
+	.gfm-alert-important,
+	.gfm-alert-warning,
+	.gfm-alert-caution
+) .gfm-alert-title {
+	color: var(--gfm-alert);
+	font-weight: 700;
+	margin-block-end: 0.35ic;
+}
+
+.prose blockquote:is(
+	.gfm-alert-note,
+	.gfm-alert-tip,
+	.gfm-alert-important,
+	.gfm-alert-warning,
+	.gfm-alert-caution
+) > :last-child {
+	margin-block-end: 0;
+}
+
 .prose .astro-code {
 	display: block;
 	padding: 0.75ic 1ic;
