@@ -1,0 +1,121 @@
+.prose {
+	padding-bottom: 4ic;
+}
+
+.prose h1:not(.prose>:first-child),
+.prose h2:not(.prose>:first-child) {
+	margin-top: 0.75ic;
+}
+
+.prose h1,
+.prose h2 {
+	border-bottom: 2px solid var(--tertiary);
+	padding-bottom: 0.2ic;
+	margin-bottom: 0.5ic;
+}
+
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+	margin-top: 0.75ic;
+	margin-bottom: 0.25ic;
+	font-size: 1em;
+}
+
+.prose h4 {
+	color: alpha(from var(--primary) / 55%);
+}
+
+.prose h5 {
+	color: alpha(from var(--primary) / 50%);
+}
+
+.prose h6 {
+	color: alpha(from var(--primary) / 45%);
+}
+
+.prose hr {
+	margin: 1.5ic 0;
+	border: 1.5px solid var(--tertiary);
+}
+
+.prose kbd {
+	background-color: alpha(from var(--tertiary) / 50%);
+	border: 1px solid var(--secondary);
+	border-radius: 0.25ic;
+	padding: 0.1ic 0.25ic;
+}
+
+.prose :not(pre) code {
+	color: var(--secondary);
+	background-color: alpha(from var(--tertiary) / 50%);
+	border-radius: 0.25ic;
+	padding: 0.1ic 0.25ic;
+}
+
+.prose mark {
+	background-color: var(--mark);
+}
+
+.prose blockquote {
+	display: block;
+	border-inline-start: 5px solid var(--tertiary);
+	padding-inline-start: 1ic;
+}
+
+.prose .astro-code {
+	display: block;
+	padding: 0.75ic 1ic;
+	border-radius: 0.75ic;
+	font-size: 0.9em;
+	scrollbar-color: gray transparent;
+	scrollbar-width: thin;
+}
+
+.prose img {
+	display: block;
+	margin: auto;
+	width: auto;
+	max-height: 20ic;
+	border-radius: 0.75ic;
+}
+
+.prose img,
+.prose table,
+.prose ol,
+.prose ul,
+.prose p,
+.prose blockquote,
+.prose .astro-code {
+	margin-block-end: 1ic;
+}
+
+.prose table {
+	width: auto;
+	margin: auto;
+	border-collapse: collapse;
+	border-top: 2px solid var(--primary);
+	border-bottom: 1px solid var(--primary);
+	font-variant-numeric: tabular-nums;
+}
+
+.prose table thead th {
+	border-bottom: 1px solid var(--primary);
+}
+
+.prose table caption {
+	margin-bottom: 0.5ic;
+	text-align: center;
+}
+
+.prose table th,
+.prose table td {
+	padding: 0.5ic 1ic;
+	text-align: start;
+}
+
+.prose table th:first-child,
+.prose table td:first-child {
+	text-align: end;
+}

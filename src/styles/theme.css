@@ -1,0 +1,11 @@
+:root {
+    color-scheme: light;
+    --primary: light-dark(black, white);
+    --secondary: light-dark(#4C4C4C, #B3B3B3);
+    --tertiary: light-dark(#E6E6E6, #191919);
+    --mark: light-dark(#FFFF77, #E5814C)
+}
+
+html {
+    color: var(--primary);
+}
