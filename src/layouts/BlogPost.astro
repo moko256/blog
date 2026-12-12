@@ -3,7 +3,7 @@ import type { CollectionEntry } from "astro:content";
 import BaseHead from "../components/BaseHead.astro";
 import FormattedDate from "../components/FormattedDate.astro";
 import "./../styles/prose/prose.css";
-import { SITE_TITLE } from "../consts";
+import { SITE_LANG, SITE_TITLE } from "../consts";
 import Container from "../components/Container.astro";
 
 type Props = CollectionEntry<"blog">["data"];
@@ -11,9 +11,9 @@ type Props = CollectionEntry<"blog">["data"];
 const { title, description, pubDate, updatedDate } = Astro.props;
 ---
 
-<html lang="en">
+<html lang={SITE_LANG}>
 	<head>
-		<BaseHead title={title} description={description} />
+		<BaseHead title={`${title} - ${SITE_TITLE}`} description={description} />
 		<style>
 			.title > .date {
 				font-size: 0.8em;
