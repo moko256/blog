@@ -1,0 +1,234 @@
+---
+title: '速度型PI-D (速度型 + 微分先行型PID制御) はいいぞ (多分)'
+description: '速度型 + 微分先行型PID制御をStormworksに導入してみる'
+pubDate: '2026-12-13'
+---
+import Shout from "../src/components/Shout.astro";
+import Math from "../src/components/Math.astro";
+
+> [!Note]
+> この記事は『[Stormworks Advent Calendar 2026](https://adventar.org/calendars/12753)』の13日目の記事です。
+
+## 概要
+
+Stormworks[^1]において、組み込みのPIDマイコンを使っていると以下の点に引っかかることがあります。
+
+- PIDの出力を`clamp`で制限すると、ワインドアップを避けられず、制御器の出力が範囲外から戻るまで時間が掛かる
+- 人力の調整からPID制御に切り替えると、切り替え前後で制御対象への入力が大きく変化してしまい、機体が暴れる
+
+~~これらをチェンソーマンの力で全て消し去ｒ~~ これらは後述する速度型PIDで解消することができるため、筆者がPID制御を行う際はよく愛用しています。
+
+[^1]: ---------富・名声・力・バグ・MOD・次回作……<br/><br/>この世のすべてを手に入れたGeometaによる海難救助ゲーム『Stormworks: Build and Rescue』のこと。同Geometaによるゾンビサバイバル車クラフト車中泊ゲーム『Anymaker』もよろしく！
+
+<hr/>
+
+さて、PIDの亜種に **『微分先行型PID制御』** というものがあり、これも後述しますが組み込みのPIDマイコンと比べて利点があります。
+
+<Shout>そこで</Shout>
+<Shout>今回は！！！</Shout>
+<Shout>この二つを合体させて超スーパーウルトラ最強神神神のPID制御を作っていこうと思うんですよーーーーー！！！！！！</Shout>
+
+ということで今回はこの二つを組み合わせていきます。
+
+## いつものPIDの式
+
+目標値<Math>r(t)</Math>と制御量 (観測値)<Math>y(t)</Math>に対し、
+
+<Math display>{String.raw`
+\begin{eqnarray}
+e(t) &=& r(t) - y(t) \\
+u(t) &=& K_p e(t) + K_i \int_0^t e(\tau)\,d\tau + K_d \frac{de(t)}{dt}
+\end{eqnarray}
+`}</Math>
+
+……見慣れた式ですね。
+Stormworks組み込みのPIDはこれです。
+
+## 速度型PIDについて
+
+微分は積分の逆で、積分は微分の逆である、ということを述べている有名なインターネットミームがあります。
+
+ということで、上記の式を微分し、積分してみましょう。
+
+<Math display>{String.raw`u(t) = u(0) + \int_0^t \left( K_p \frac{de(\tau)}{d\tau} + K_i e(\tau) + K_d \frac{d^2e(\tau)}{d\tau^2} \right) d\tau`}</Math>
+
+積分の内側について、微分したことで元の式の<Math>{String.raw`K_i \int_0^t e(\tau)\,d\tau`}</Math>の積分が、<Math>{String.raw` K_i e(\tau)`}</Math>のようなシンプルな形になり、
+その代わりに積分が外側に移動しました。
+
+<hr/>
+
+積分器をLuaで実装すると、毎tick数値を足すような処理を書くことになります。
+
+<Math display>{String.raw`\int_0^t e(\tau)\,d\tau`}</Math>
+
+↓↓↓↓
+
+```lua
+state_i = 0
+
+function onTick()
+...
+e = ... -- エラー値の計算 今回は省略
+
+state_i = state_i + e
+end
+```
+
+さて、このような積分器の状態`state_i`に`clamp`を行うのは容易に見えます。
+
+`state_i = clamp(state_i + e)`とするとよさそうです。
+
+さらに言うと、このように`clamp`を付けた積分器の出力がそのまま出力になってくれると、ワインドアップを防ぎつつ、出力する範囲を特定の値に厳密に制限することができそうです。
+
+<hr/>
+
+ところで、先ほど微分し積分した式はまさにこの形になっています！
+
+<Math display>{String.raw`u(t) = u(0) + \int_0^t \left( K_p \frac{de(\tau)}{d\tau} + K_i e(\tau) + K_d \frac{d^2e(\tau)}{d\tau^2} \right) d\tau`}</Math>
+
+だから微分し積分する必要があったんですね（メガトン構文）
+
+> [!Note]
+> ちなみに、人間が操作している間に
+> <Math display>{String.raw`\left( K_p \frac{de(\tau)}{d\tau} + K_i e(\tau) + K_d \frac{d^2e(\tau)}{d\tau^2} \right)`}</Math>
+> ではなくシートの入力を`state_i`に代入することで、人間の操作からPIDの制御を切り替える際、そのまま積分器の状態を引き継ぐことができます。
+
+## D項の欠点
+
+PIDのD項は、急激な外乱の変化に対応できるように、
+
+- 外乱の変化が小さければ、出力が小さくなる
+- 外乱の変化が大きければ、出力が大きくなる
+
+という振る舞いをします。
+
+通常のPIDの式から、D項のみを取り出したものが以下です。
+
+目標値<Math>r(t)</Math>と制御量 (観測値)<Math>y(t)</Math>に対し、
+
+<Math display>{String.raw`
+\begin{eqnarray}
+e(t) &=& r(t) - y(t) \\
+u(t) &=& K_d \frac{de(t)}{dt}
+\end{eqnarray}
+`}</Math>
+
+微分する対象に目標値も入っていることが分かります。
+
+さて、キーボードのWASDで、Stormworksのビークルを操作をし、以下の目標値を設定したとします。
+
+|キー|目標値|
+|-|:---:|
+|<kbd>W</kbd>|1|
+|<kbd>S</kbd>|-1|
+
+目標値の変化量は`-2`です。これに<Math>K_d</Math>を掛けたものが出力されます。
+
+このとき、外乱を抑えるために大きな数値を設定していると、そのまま大きな数値が出力されてしまい、これらが不都合となるケースがあります。
+
+これを解決するのが *『微分先行型PID制御』* になります。
+
+## 微分先行型PID制御について
+
+微分先行型PID制御では、D項から目標値を除外し、純粋な外乱のみを扱うようになっています。
+
+目標値<Math>r(t)</Math>と制御量 (観測値)<Math>y(t)</Math>に対し、
+
+<Math display>{String.raw`u(t) = K_p e(t) + K_i \int_0^t e(\tau)\,d\tau - K_d \frac{dy(t)}{dt}`}</Math>
+
+> [!Important]
+> 外乱と逆の方向に動かしたいので、D項の前がマイナスになっていますが、実装時は符号のミスに注意しましょう。
+>
+> 大きな外乱を与えた時だけバグる実装ができ、デバッグに苦労することになります (1敗)
+
+## 速度型 + 微分先行型PID制御を作る
+
+ということでこれも微分し積分します。
+
+<Math display>{String.raw`u(t) = u(0) + K_p \left( e(t) + \frac{1}{T_i} \int_0^t e(\tau)\,d\tau - T_d \frac{dy(t)}{dt} \right)`}</Math>
+
+これをLuaにしたものが以下になります。
+
+```lua
+state = nil
+
+function onTick()
+	if state == nil then
+		state = initPiD()
+	end
+
+	local enable = input.getBool(1)
+	local setpoint = input.getNumber(1)
+	local process = input.getNumber(2)
+	local gain_p = input.getNumber(3)
+	local gain_i = input.getNumber(4)
+	local gain_d = input.getNumber(5)
+	local passthrough = input.getNumber(6)
+	local pid_min = input.getNumber(7)
+	local pid_max = input.getNumber(8)
+
+	state = doPiD(state, enable, setpoint, process, gain_p, gain_i, gain_d, passthrough, pid_min, pid_max)
+	local out = state[1]
+
+	output.setNumber(1, out)
+end
+
+function initPiD()
+	-- out(o_l1), e_l1, p_l1, p_l2
+	return {0, 0, 0, 0}
+end
+
+-- PI-D
+function doPiD(state, enable, setpoint, process, gain_p, gain_i, gain_d, passthrough, pid_min, pid_max)
+    local e = setpoint - process
+	local o_l1 = state[1]
+	local e_l1 = state[2]
+	local p_l1 = state[3]
+	local p_l2 = state[4]
+
+	local v = (e - e_l1) * gain_p + e * gain_i - (process - 2 * p_l1 + p_l2) * gain_d
+
+	local out = 0
+    if enable then
+        out = math.max(math.min(o_l1 + v, pid_max), pid_min)
+    else
+        out = passthrough
+    end
+
+	return {out, e, process, p_l1}
+end
+```
+
+## 実装して結局どうだった？
+
+実装してから気がつきましたが、
+
+> 目標値の変化量は`-2`です。これに<Math>K_d</Math>を掛けたものが出力されます。
+>
+> このとき外乱を抑えるために大きな数値を設定しているとそのまま大きな数値が出力されてしまい、これらが不都合となるケースがあります。
+
+このケースが起こらないビークルだと、微分先行型PID制御にした利点を実感することがあまりないです。
+
+でも実装していたらどこかで役に立つかもしれないし……(震え声)
+
+だから……
+
+<Shout>速度型PI-D (速度型 + 微分先行型PID制御) はいいぞ (多分)</Shout>
+
+To be continued------(?)
+
+## おまけ
+
+折角なので、今回のアドベントカレンダー記事執筆のために、Astroというフレームワークでブログを作ってみました。
+
+自作コンポーネントをmdx経由で利用できるので、毎年気合いで作っていた諸々 (大声、脚注、数式) を、比較的簡単に実装できるようになりました。
+
+……代償として1日でブログ作成・デバッグ・記事執筆・デバッグ・デバッグ・デバッグを全てを行う羽目になりましたが。
+
+~【逆ポリネシアン アドカレ執筆1日目】全てを行う~
+
+<hr/>
+
+さて、ここまで長くなりましたが、読んでくださりありがとうございます。
+
+Much love {"<3"},

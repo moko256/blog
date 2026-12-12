@@ -28,8 +28,14 @@ const posts = (await getCollection("blog")).sort(
 						{posts.map((post) => (
 							<li>
 								<a href={withBase(`${post.id}/`)}>
-									<b>{post.data.title}</b> <FormattedDate date={post.data.pubDate} />
+									<b>{post.data.title}</b>
 								</a>
+								<p>
+									{post.data.description}
+									<br />
+									{"作成日: "}
+									<FormattedDate date={post.data.pubDate} />
+								</p>
 							</li>
 						))}
 					</ul>

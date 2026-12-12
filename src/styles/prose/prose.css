@@ -5,7 +5,7 @@
 
 .prose h1:not(.prose>:first-child),
 .prose h2:not(.prose>:first-child) {
-	margin-top: 0.75ic;
+	margin-top: 2ic;
 }
 
 .prose h1,
@@ -37,7 +37,7 @@
 }
 
 .prose hr {
-	margin: 1.5ic 0;
+	margin: 4ic 0;
 	border: 1.5px solid var(--tertiary);
 }
 
@@ -61,6 +61,7 @@
 
 .prose blockquote {
 	display: block;
+	color: var(--secondary);
 	border-inline-start: 5px solid var(--tertiary);
 	padding-inline-start: 1ic;
 }
@@ -93,9 +94,9 @@
 	.gfm-alert-caution
 ) {
 	border-inline-start-color: var(--gfm-alert);
+	color: var(--primary);
 	background-color: alpha(from var(--gfm-alert) / 12%);
 	padding: 0.75ic 1ic;
-	border-radius: 0.75ic;
 }
 
 .prose blockquote:is(
@@ -156,14 +157,24 @@
   font-weight: bold;
 }
 
+.prose li {
+	margin-block-start: 0.5ic;
+}
+
+.prose li ol,
+.prose li ul {
+	margin-bottom: 0;
+}
+
 .prose img,
 .prose table,
 .prose ol,
 .prose ul,
 .prose p,
 .prose blockquote,
+.prose details,
 .prose .astro-code {
-	margin-block-end: 1ic;
+	margin-block-end: 2ic;
 }
 
 .prose table {

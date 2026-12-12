@@ -28,6 +28,10 @@ const svg = await renderTex(source, display);
 		scrollbar-width: thin;
 		text-align: center;
 	}
+	.math:not(.display) {
+		margin-inline-start: 0.5ic;
+		margin-inline-end: 0.5ic;
+	}
 
 	/* kiso.css caps every svg at the container width, which shrinks formulas. */
 	.math :global(svg) {
@@ -35,13 +39,18 @@ const svg = await renderTex(source, display);
 		overflow: visible;
 		user-select: element;
 	}
+
+	.math-summary {
+		font-size: 0.5ic;
+		color: var(--secondary);
+	}
 </style>
 
 <span class:list={["math", display && "display"]} set:html={svg} />
 
 {display && (
 	<details>
-		<summary><small>クリックでソース表示</small></summary>
+		<summary class="math-summary">クリックでソース表示</summary>
 
 		<Code lang="latex" code={source} />
 	</details>
