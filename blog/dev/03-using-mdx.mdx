@@ -4,6 +4,8 @@ description: 'Lorem ipsum dolor sit amet'
 pubDate: 'Jun 01 2024'
 ---
 
+import Math from '../../src/components/Math.astro';
+
 This theme comes with the [@astrojs/mdx](https://docs.astro.build/en/guides/integrations-guide/mdx/) integration installed and configured in your `astro.config.mjs` config file. If you prefer not to use MDX, you can disable support by removing the integration from your config file.
 
 ## Why MDX?
@@ -18,6 +20,18 @@ Here is how you embed a button inside of MDX.
 When you open this page in the browser, you should see the clickable button below.
 
 <button type="button" onclick="alert('clicked!')">Embedded component in MDX</button>
+
+## Math
+
+`<Math>` typesets TeX to SVG at build time. Import it from the MDX file.
+
+Inline: the energy is <Math>E = mc^2</Math>, and a half is <Math tex="\frac{1}{2}" />.
+
+Braces are JSX expressions, so put TeX that uses them in a quoted attribute or `String.raw`. The same goes for `<`: <Math tex="a < b" />.
+
+<Math display>{String.raw`\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}`}</Math>
+
+<Math display>{String.raw`f(x) = a_0 + a_1 x + a_2 x^2 + a_3 x^3 + a_4 x^4 + a_5 x^5 + a_6 x^6 + a_7 x^7 + a_8 x^8 + a_9 x^9 + a_{10} x^{10}`}</Math>
 
 ## More Links
 

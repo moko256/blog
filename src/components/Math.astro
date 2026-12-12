@@ -1,0 +1,48 @@
+---
+import { Code } from "astro:components";
+import { renderTex, texFromHtml } from "../math/render-tex";
+
+interface Props {
+	/**
+	 * TeX source. A quoted attribute keeps `{` and `}` literal, which JSX children do not.
+	 * Example: `<Math tex="\frac{1}{2}" />`
+	 */
+	tex?: string;
+	/** Center the formula on its own line. */
+	display?: boolean;
+}
+
+const { tex, display = false } = Astro.props;
+const source = (tex ?? texFromHtml(await Astro.slots.render("default"))).trim();
+if (!source) throw new Error("Math requires TeX source.");
+
+const svg = await renderTex(source, display);
+---
+
+<style>
+	.math.display {
+		display: block;
+		margin-block: 1em;
+		overflow-x: auto;
+		scrollbar-color: gray transparent;
+		scrollbar-width: thin;
+		text-align: center;
+	}
+
+	/* kiso.css caps every svg at the container width, which shrinks formulas. */
+	.math :global(svg) {
+		max-inline-size: none;
+		overflow: visible;
+		user-select: element;
+	}
+</style>
+
+<span class:list={["math", display && "display"]} set:html={svg} />
+
+{display && (
+	<details>
+		<summary><small>クリックでソース表示</small></summary>
+
+		<Code lang="latex" code={source} />
+	</details>
+)}
