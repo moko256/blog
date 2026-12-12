@@ -4,6 +4,7 @@ import BaseHead from "../components/BaseHead.astro";
 import FormattedDate from "../components/FormattedDate.astro";
 import "./../styles/prose/prose.css";
 import { SITE_LANG, SITE_TITLE } from "../consts";
+import { withBase } from "../paths";
 import Container from "../components/Container.astro";
 
 type Props = CollectionEntry<"blog">["data"];
@@ -42,7 +43,7 @@ const { title, description, pubDate, updatedDate } = Astro.props;
 			<article>
 				<Container>
 					<div class="title">
-						<a class="blog-name" href="/">
+						<a class="blog-name" href={withBase()}>
 							{SITE_TITLE}
 						</a>
 						<h1>{title}</h1>

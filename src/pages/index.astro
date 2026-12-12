@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import BaseHead from "../components/BaseHead.astro";
 import FormattedDate from "../components/FormattedDate.astro";
 import { SITE_DESCRIPTION, SITE_LANG, SITE_TITLE } from "../consts";
+import { withBase } from "../paths";
 import Container from "../components/Container.astro";
 import "./../styles/prose/prose.css";
 
@@ -26,7 +27,7 @@ const posts = (await getCollection("blog")).sort(
 					<ul>
 						{posts.map((post) => (
 							<li>
-								<a href={`/${post.id}/`}>
+								<a href={withBase(`${post.id}/`)}>
 									<b>{post.data.title}</b> <FormattedDate date={post.data.pubDate} />
 								</a>
 							</li>
