@@ -10,7 +10,9 @@ export default defineConfig({
 	site: 'https://moko256.github.io',
 	base: '/blog',
 	build: {
-		inlineStylesheets: "always",
+		// Leave CSS in files so scripts/purge-inline-css.mjs can purge each page
+		// and inline the result before the Pages artifact is uploaded.
+		inlineStylesheets: "never",
 	},
 	// Compress runs last so it minifies output from the other integrations.
 	integrations: [

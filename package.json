@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "purge-css": "node scripts/purge-inline-css.mjs",
     "preview": "astro preview",
     "astro": "astro"
   },
@@ -20,6 +21,7 @@
     "sharp": "^0.35.0"
   },
   "devDependencies": {
-    "@playform/compress": "0.2.6"
+    "@playform/compress": "0.2.6",
+    "purgecss": "9.1.0"
   }
 }
