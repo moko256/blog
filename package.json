@@ -18,5 +18,8 @@
     "astro": "7.4.14",
     "kiso.css": "^1.2.5",
     "sharp": "^0.35.0"
+  },
+  "devDependencies": {
+    "@playform/compress": "0.2.6"
   }
 }
