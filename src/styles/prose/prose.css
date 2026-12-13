@@ -1,6 +1,8 @@
 .prose {
 	overflow: hidden;
 	padding-bottom: 4ic;
+	word-break: auto-phrase;
+	line-break: strict;
 }
 
 .prose h1:not(.prose>:first-child),
@@ -53,6 +55,13 @@
 	background-color: alpha(from var(--tertiary) / 50%);
 	border-radius: 0.25ic;
 	padding: 0.1ic 0.25ic;
+}
+
+.prose del,
+.prose em,
+.prose strong {
+	margin-inline-start: 0.25ic;
+	margin-inline-end: 0.25ic;
 }
 
 .prose mark {
