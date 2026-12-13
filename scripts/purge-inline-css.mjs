@@ -8,6 +8,7 @@ import {
 	styleElementFromCss,
 	stylesheetLinksIn,
 } from './lib/html-hast.mjs';
+import { purgeInlineStyleAttributes } from './lib/purge-style-attributes.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.resolve(repoRoot, process.argv[2] ?? 'dist');
@@ -40,6 +41,8 @@ let stylesheetCount = 0;
 let inlinedBytes = 0;
 let htmlBefore = 0;
 let htmlAfter = 0;
+let styleAttrBefore = 0;
+let styleAttrAfter = 0;
 
 if (process.env.GITHUB_ACTIONS === 'true') console.log('::group::PurgeCSS');
 console.log('PurgeCSS: purge each page, inline the result, then remove the CSS files');
@@ -85,6 +88,15 @@ for (const htmlPath of htmlFiles) {
 		);
 	}
 
+	const styleAttrResult = await purgeInlineStyleAttributes(tree);
+	if (styleAttrResult) {
+		styleAttrBefore += styleAttrResult.styleAttrBytesBefore;
+		styleAttrAfter += styleAttrResult.styleAttrBytesAfter;
+		console.log(
+			`${relativeHtml}  style attributes  ${formatChange(styleAttrResult.styleAttrBytesBefore, styleAttrResult.styleAttrBytesAfter)}  unique ${styleAttrResult.uniqueStyles}  rejected ${styleAttrResult.rejected}`,
+		);
+	}
+
 	const html = stringifyHtmlDocument(tree);
 	await writeFile(htmlPath, html);
 	const beforeBytes = Buffer.byteLength(original);
@@ -106,5 +118,8 @@ for (const [cssPath, bytes] of usedCss) {
 }
 
 console.log(`shared css -> inlined  ${formatChange(cssBefore, inlinedBytes)}`);
+if (styleAttrBefore > 0) {
+	console.log(`style attributes        ${formatChange(styleAttrBefore, styleAttrAfter)}`);
+}
 console.log(`html                  ${formatChange(htmlBefore, htmlAfter)}`);
 if (process.env.GITHUB_ACTIONS === 'true') console.log('::endgroup::');
