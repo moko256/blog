@@ -26,6 +26,10 @@
     "svgo": "^4.1.0"
   },
   "devDependencies": {
-    "purgecss": "9.1.0"
+    "hast-util-to-html": "^9.0.7",
+    "purgecss": "9.1.0",
+    "rehype-parse": "^9.0.1",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.2.0"
   }
 }
