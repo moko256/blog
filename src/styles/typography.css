@@ -1,5 +1,5 @@
-@media (max-width: 720px) {
+@media (min-width: 720px) {
 	:root {
-		font-size: 0.9em;
+		font-size: 1.1em;
 	}
 }
