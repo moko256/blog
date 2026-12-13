@@ -3,7 +3,11 @@
     --primary: light-dark(black, white);
     --secondary: light-dark(#4C4C4C, #B3B3B3);
     --tertiary: light-dark(#E6E6E6, #333333);
-    --mark: light-dark(#FFFF77, #E5814C)
+    --mark: light-dark(#FFFF77, #E5814C);
+    --link: light-dark(#00A5FF, #99DBFF);
+    --link-hover: light-dark(#4C81E5, #4CAFE5);
+    --link-active: light-dark(#6060F0, #00A5FF);
+    --link-visited: light-dark(#333399, #9999FF);
 }
 
 html {

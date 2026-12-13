@@ -43,6 +43,20 @@
 	border: 1.5px solid var(--tertiary);
 }
 
+.prose a:link {
+  text-decoration: underline;
+  color: var(--link);
+}
+.prose a:hover {
+  color: var(--link-hover);
+}
+.prose a:active {
+  color: var(--link-active);
+}
+.prose a:visited {
+  color: var(--link-visited);
+}
+
 .prose kbd {
 	background-color: alpha(from var(--tertiary) / 50%);
 	border: 1px solid var(--secondary);
@@ -175,13 +189,20 @@
 	margin-bottom: 0;
 }
 
-.prose img,
+.prose figure figcaption {
+	text-align: center;
+	font-weight: 700;
+	margin-block-start: 0.5ic;
+	margin-block-end: 0.5ic;
+}
+
 .prose table,
 .prose ol,
 .prose ul,
 .prose p,
 .prose blockquote,
 .prose details,
+.prose figure,
 .prose .astro-code {
 	margin-block-end: 2ic;
 }
