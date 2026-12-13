@@ -209,7 +209,7 @@
 
 .prose table {
 	width: auto;
-	margin: auto;
+	margin: 0 auto 2ic auto;
 	border-collapse: collapse;
 	border-top: 2px solid var(--primary);
 	border-bottom: 1px solid var(--primary);
