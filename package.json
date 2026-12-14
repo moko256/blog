@@ -12,7 +12,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "BLOG_DEV_PREVIEW=1 playwright test"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",
