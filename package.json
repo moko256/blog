@@ -8,10 +8,10 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "purge-css": "node scripts/purge-inline-css.mjs",
+    "postprocess": "node scripts/postprocess-html.mjs",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "node --experimental-strip-types --test plugins/gfm-alerts/src/index.test.mjs"
+    "test": "node --experimental-strip-types --test plugins/gfm-alerts/src/index.test.mjs scripts/lib/html-plugins.test.mjs scripts/lib/optimize-mathjax-svg.test.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",

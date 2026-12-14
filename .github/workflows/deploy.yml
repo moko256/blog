@@ -22,7 +22,7 @@ jobs:
         uses: withastro/action@v6.1.4
         with:
           # This action uploads dist after build-cmd. deploy-pages publishes that artifact.
-          build-cmd: pnpm run build && pnpm run purge-css
+          build-cmd: pnpm run build && pnpm run postprocess
 
   deploy:
     needs: build
