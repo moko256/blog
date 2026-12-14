@@ -16,7 +16,7 @@ export default defineConfig({
 		}),
 	},
 	build: {
-		// Leave CSS in files so scripts/purge-inline-css.mjs can purge each page
+		// Leave CSS in files so scripts/postprocess-html.mjs can purge each page
 		// and inline the result before the Pages artifact is uploaded.
 		inlineStylesheets: "never",
 	},

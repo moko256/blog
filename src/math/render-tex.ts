@@ -140,7 +140,7 @@ export function texFromHtml(html: string): string {
 
 /**
  * Shrink a MathJax SVG. Glyph ids stay `MJX-<equation>-<glyph>` so
- * scripts/purge-inline-css.mjs can share identical glyph groups on the page.
+ * scripts/postprocess-html.mjs can share identical glyph groups on the page.
  */
 export async function compressMathSvg(html: string): Promise<string> {
 	const { optimize } = await import('svgo');

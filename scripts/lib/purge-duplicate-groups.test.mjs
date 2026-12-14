@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compressMathSvg, renderTex } from '../../src/math/render-tex.ts';
 import { parseHtmlDocument, stringifyHtmlDocument } from './html-hast.mjs';
-import { purgeDuplicateSvgGroups } from './purge-duplicate-groups.mjs';
+import { shareSvgGroups } from './purge-duplicate-groups.mjs';
 
 function page(body) {
 	return `<!doctype html><html><body>${body}</body></html>`;
@@ -14,8 +14,9 @@ function svg(inner) {
 
 function run(html) {
 	const tree = parseHtmlDocument(html);
-	const result = purgeDuplicateSvgGroups(tree);
-	return { html: stringifyHtmlDocument(tree), ...result };
+	const file = { path: 'page.html', cwd: '.', data: {} };
+	shareSvgGroups()(tree, file);
+	return { html: stringifyHtmlDocument(tree), removed: file.data.svgGroupsRemoved };
 }
 
 test('drops a later group with the same id and the same content', () => {

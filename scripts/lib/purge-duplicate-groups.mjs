@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { toHtml } from 'hast-util-to-html';
 import { visit, SKIP } from 'unist-util-visit';
 
@@ -100,7 +101,7 @@ function hasElementChild(node) {
  * @param {Root} tree
  * @returns {{ removed: number }}
  */
-export function purgeDuplicateSvgGroups(tree) {
+function purgeDuplicateSvgGroups(tree) {
 	shareMathGlyphGroups(tree);
 
 	/** @type {Map<string, string>} */
@@ -151,4 +152,20 @@ export function purgeDuplicateSvgGroups(tree) {
 	});
 
 	return { removed };
+}
+
+/**
+ * Share identical SVG groups on one page. Same registration shape as an Astro
+ * rehype plugin: call it to get a transformer. The transformer may be async.
+ * @returns {(tree: Root, file: { path: string, cwd: string, data: Record<string, unknown> }) => void}
+ */
+export function shareSvgGroups() {
+	return function shareSvgGroupsTransformer(tree, file) {
+		const { removed } = purgeDuplicateSvgGroups(tree);
+		file.data.svgGroupsRemoved = removed;
+		if (removed > 0) {
+			file.data.changed = true;
+			console.log(`${path.relative(file.cwd, file.path)}  svg groups  removed ${removed}`);
+		}
+	};
 }
