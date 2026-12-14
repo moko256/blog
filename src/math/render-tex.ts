@@ -139,29 +139,25 @@ export function texFromHtml(html: string): string {
 }
 
 /**
- * Shrink a MathJax SVG. `cleanupIds` minifies ids per file, so prefix them with
- * MathJax's own equation number. Those ids are referenced across the HTML page.
+ * Shrink a MathJax SVG. Glyph ids stay `MJX-<equation>-<glyph>` so
+ * scripts/purge-inline-css.mjs can share identical glyph groups on the page.
  */
 export async function compressMathSvg(html: string): Promise<string> {
 	const { optimize } = await import('svgo');
 	return html.replace(/<svg\b[\s\S]*?<\/svg>/g, (svg) => {
-		const prefix = svg.match(/\bid="(MJX-\d+)/)?.[1] ?? 'mjx';
 		const result = optimize(svg, {
 			plugins: [
 				{
 					name: 'preset-default',
 					params: {
 						overrides: {
+							cleanupIds: false,
 							removeUnknownsAndDefaults: {
 								keepRoleAttr: true,
 								keepDataAttrs: false,
 							},
 						},
 					},
-				},
-				{
-					name: 'prefixIds',
-					params: { prefix, delim: '' },
 				},
 				{
 					name: 'addAttributesToSVGElement',

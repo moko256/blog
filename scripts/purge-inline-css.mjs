@@ -8,6 +8,7 @@ import {
 	styleElementFromCss,
 	stylesheetLinksIn,
 } from './lib/html-hast.mjs';
+import { purgeDuplicateSvgGroups } from './lib/purge-duplicate-groups.mjs';
 import { purgeInlineStyleAttributes } from './lib/purge-style-attributes.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,11 +51,23 @@ console.log('PurgeCSS: purge each page, inline the result, then remove the CSS f
 for (const htmlPath of htmlFiles) {
 	const original = await readFile(htmlPath, 'utf8');
 	const tree = parseHtmlDocument(original);
+	const svgGroups = purgeDuplicateSvgGroups(tree);
+	if (svgGroups.removed > 0) {
+		console.log(`${path.relative(dist, htmlPath)}  svg groups  removed ${svgGroups.removed}`);
+	}
 	const links = stylesheetLinksIn(tree);
 	const relativeHtml = path.relative(dist, htmlPath);
 
 	if (links.length === 0) {
-		console.log(`${relativeHtml}  no stylesheet`);
+		if (svgGroups.removed > 0) {
+			const html = stringifyHtmlDocument(tree);
+			await writeFile(htmlPath, html);
+			console.log(
+				`${relativeHtml}  svg  ${formatChange(Buffer.byteLength(original), Buffer.byteLength(html))}`,
+			);
+		} else {
+			console.log(`${relativeHtml}  no stylesheet`);
+		}
 		continue;
 	}
 
