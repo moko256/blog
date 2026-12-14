@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import { renderTex } from '../../src/math/render-tex.ts';
 import { parseHtmlDocument, stringifyHtmlDocument } from './html-hast.mjs';
 import { optimizeMathjaxSvg } from './optimize-mathjax-svg.mjs';

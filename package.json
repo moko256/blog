@@ -11,7 +11,8 @@
     "postprocess": "node scripts/postprocess-html.mjs",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "node --experimental-strip-types --test plugins/gfm-alerts/src/index.test.mjs scripts/lib/html-plugins.test.mjs scripts/lib/optimize-mathjax-svg.test.mjs src/math/selectable-text.test.mjs"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",
@@ -26,10 +27,12 @@
     "svgo": "^4.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "hast-util-to-html": "^9.0.7",
     "purgecss": "9.1.0",
     "rehype-parse": "^9.0.1",
     "unified": "^11.0.5",
-    "unist-util-visit": "^5.2.0"
+    "unist-util-visit": "^5.2.0",
+    "vitest": "5.1.2"
   }
 }
