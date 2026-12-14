@@ -2,15 +2,22 @@
 
 import { defineConfig, devices } from '@playwright/test';
 
+const port = 4323;
+const baseURL = `http://127.0.0.1:${port}`;
+
 export default defineConfig({
 	testDir: './e2e',
 	use: {
-		baseURL: 'http://127.0.0.1:4321',
+		baseURL,
 	},
 	webServer: {
-		command: 'pnpm exec astro dev --host 127.0.0.1 --port 4321',
-		url: 'http://127.0.0.1:4321/blog/',
-		reuseExistingServer: true,
+		command: `pnpm build && pnpm exec astro preview --ignore-lock --host 127.0.0.1 --port ${port}`,
+		url: `${baseURL}/blog/`,
+		reuseExistingServer: false,
+		timeout: 120_000,
+		env: {
+			BLOG_DEV_PREVIEW: '1',
+		},
 	},
 	projects: [
 		{
