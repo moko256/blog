@@ -3,7 +3,8 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 const pattern = ['*.{md,mdx}'];
-if (import.meta.env.DEV) {
+// blog/dev is part of `astro dev`. Set BLOG_DEV_PREVIEW=1 to include it in `astro build`.
+if (import.meta.env.DEV || process.env.BLOG_DEV_PREVIEW === '1') {
 	pattern.push('dev/*.{md,mdx}');
 }
 

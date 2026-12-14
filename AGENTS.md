@@ -16,6 +16,14 @@ Playwright is available. `e2e/screenshot.spec.mjs` takes a screenshot of the hom
 pnpm run test:e2e
 ```
 
+## Dev folder preview
+
+`blog/dev` is included during `astro dev`. To include those posts in a production build, set `BLOG_DEV_PREVIEW=1`:
+
+```
+BLOG_DEV_PREVIEW=1 pnpm build
+```
+
 ## Documentation
 
 Full documentation: https://docs.astro.build
