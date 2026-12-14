@@ -65,6 +65,8 @@ function configureMathJax(): void {
 		},
 	};
 	config.svg = {
+		// Glyph ids stay `MJX-<equation>-<glyph>`. The HTML postprocess shares
+		// identical glyphs and then runs SVGO.
 		fontCache: 'local',
 		linebreaks: { inline: false },
 	};
@@ -138,44 +140,11 @@ export function texFromHtml(html: string): string {
 	return decoded.trim();
 }
 
-/**
- * Shrink a MathJax SVG. Glyph ids stay `MJX-<equation>-<glyph>` so
- * scripts/postprocess-html.mjs can share identical glyph groups on the page.
- */
-export async function compressMathSvg(html: string): Promise<string> {
-	const { optimize } = await import('svgo');
-	return html.replace(/<svg\b[\s\S]*?<\/svg>/g, (svg) => {
-		const result = optimize(svg, {
-			plugins: [
-				{
-					name: 'preset-default',
-					params: {
-						overrides: {
-							cleanupIds: false,
-							removeUnknownsAndDefaults: {
-								keepRoleAttr: true,
-								keepDataAttrs: false,
-							},
-						},
-					},
-				},
-				{
-					name: 'addAttributesToSVGElement',
-					params: { attributes: [{ focusable: 'false' }] },
-				},
-			],
-		});
-		return result.data;
-	});
-}
-
 async function renderTexNow(tex: string, display: boolean): Promise<string> {
 	const mathjax = await startMathJax();
 	try {
 		const node = await mathjax.tex2svgPromise(tex, { display });
-		const html = addTitle(mathjax.startup.adaptor.outerHTML(node), tex);
-		if (import.meta.env?.PROD) return compressMathSvg(html);
-		return html;
+		return addTitle(mathjax.startup.adaptor.outerHTML(node), tex);
 	} catch (error) {
 		throw new Error(`Failed to render TeX: ${errorText(error)}\n${tex}`);
 	}
