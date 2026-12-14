@@ -93,7 +93,7 @@ for (const htmlPath of htmlFiles) {
 		styleAttrBefore += styleAttrResult.styleAttrBytesBefore;
 		styleAttrAfter += styleAttrResult.styleAttrBytesAfter;
 		console.log(
-			`${relativeHtml}  style attributes  ${formatChange(styleAttrResult.styleAttrBytesBefore, styleAttrResult.styleAttrBytesAfter)}  unique ${styleAttrResult.uniqueStyles}  rejected ${styleAttrResult.rejected}`,
+			`${relativeHtml}  style attributes  ${formatChange(styleAttrResult.styleAttrBytesBefore, styleAttrResult.styleAttrBytesAfter)}  occurrences ${styleAttrResult.occurrences}  unique ${styleAttrResult.uniqueStyles}  rejected ${styleAttrResult.rejected}`,
 		);
 	}
 

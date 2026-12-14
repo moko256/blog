@@ -7,6 +7,28 @@ import { stringifyHtmlDocument, styleElementFromCss } from './html-hast.mjs';
 const CLASS_PREFIX = 'pc-';
 
 /**
+ * Declarations that differ only by whitespace or property order share one key.
+ * @param {string} style
+ * @returns {string}
+ */
+export function canonicalStyle(style) {
+	/** @type {string[]} */
+	const declarations = [];
+	for (const part of style.split(';')) {
+		const trimmed = part.trim();
+		if (!trimmed) continue;
+		const colon = trimmed.indexOf(':');
+		if (colon === -1) continue;
+		const property = trimmed.slice(0, colon).trim().toLowerCase();
+		const value = trimmed.slice(colon + 1).trim().replace(/\s+/g, ' ');
+		if (!property || !value) continue;
+		declarations.push(`${property}:${value}`);
+	}
+	declarations.sort();
+	return declarations.join(';');
+}
+
+/**
  * @param {Element['properties']} properties
  * @param {string} className
  */
@@ -28,7 +50,7 @@ function addClassName(properties, className) {
 
 /**
  * @param {Root} tree
- * @returns {Promise<{ styleAttrBytesBefore: number, styleAttrBytesAfter: number, uniqueStyles: number, rejected: number } | null>}
+ * @returns {Promise<{ styleAttrBytesBefore: number, styleAttrBytesAfter: number, occurrences: number, uniqueStyles: number, rejected: number } | null>}
  */
 export async function purgeInlineStyleAttributes(tree) {
 	/** @type {Map<string, number>} */
@@ -37,6 +59,7 @@ export async function purgeInlineStyleAttributes(tree) {
 	const selectors = [];
 	let styleAttrBytesBefore = 0;
 	let classAttrBytesAfter = 0;
+	let occurrences = 0;
 
 	visit(tree, 'element', (node) => {
 		const style = node.properties?.style;
@@ -44,13 +67,17 @@ export async function purgeInlineStyleAttributes(tree) {
 			return;
 		}
 
+		const canonical = canonicalStyle(style);
+		if (!canonical) return;
+
+		occurrences += 1;
 		styleAttrBytesBefore += Buffer.byteLength(` style="${style}"`, 'utf8');
 
-		let index = styleToIndex.get(style);
+		let index = styleToIndex.get(canonical);
 		if (index === undefined) {
 			index = styleToIndex.size;
-			styleToIndex.set(style, index);
-			selectors.push(`.${CLASS_PREFIX}${index}{${style}}`);
+			styleToIndex.set(canonical, index);
+			selectors.push(`.${CLASS_PREFIX}${index}{${canonical}}`);
 		}
 
 		const className = `${CLASS_PREFIX}${index}`;
@@ -90,6 +117,7 @@ export async function purgeInlineStyleAttributes(tree) {
 	return {
 		styleAttrBytesBefore,
 		styleAttrBytesAfter,
+		occurrences,
 		uniqueStyles: selectors.length,
 		rejected,
 	};
