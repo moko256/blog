@@ -1,6 +1,13 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { toHtml } from 'hast-util-to-html';
+import rehypeParse from 'rehype-parse';
+import { unified } from 'unified';
+import type { Root } from 'hast';
+import { applyPlugins, instantiatePlugins } from '../../scripts/lib/html-plugins.mjs';
+import { mathAccessibility } from './accessibility.ts';
+import { selectableMathText } from './selectable-text.ts';
 
 const projectRequire = createRequire(path.join(process.cwd(), 'package.json'));
 const mathjaxRequire = createRequire(projectRequire.resolve('mathjax'));
@@ -14,11 +21,19 @@ interface MathJaxInstance {
 		adaptor: {
 			outerHTML: (node: MathJaxNode) => string;
 		};
+		document?: {
+			webworker?: {
+				worker?: {
+					worker?: { ref?: () => void; unref?: () => void };
+				};
+			};
+		};
 	};
 }
 
 interface MathJaxGlobal {
 	loader?: Record<string, unknown>;
+	options?: Record<string, unknown>;
 	tex?: Record<string, unknown>;
 	svg?: Record<string, unknown>;
 	startup?: unknown;
@@ -56,8 +71,18 @@ function configureMathJax(): void {
 	if (config.startup) return;
 
 	config.loader = {
-		load: ['input/tex', 'output/svg'],
+		load: ['input/tex', 'output/svg', 'a11y/semantic-enrich', 'a11y/speech'],
 		require: loadMathJaxFile,
+	};
+	config.options = {
+		enableEnrichment: true,
+		enableSpeech: true,
+		enableBraille: false,
+		sre: {
+			domain: 'clearspeak',
+			style: 'default',
+			locale: 'en',
+		},
 	};
 	config.tex = {
 		formatError(_jax: unknown, err: unknown) {
@@ -104,16 +129,19 @@ function errorText(error: unknown): string {
 	return String(error);
 }
 
-function escapeXml(value: string): string {
-	return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
+const fragmentParser = unified().use(rehypeParse, { fragment: true });
 
-function addTitle(html: string, tex: string): string {
-	if (html.includes('<title')) return html;
-	return html.replace(
-		/(<svg\b[^>]*>)/,
-		(_match, open: string) => `${open}<title>${escapeXml(tex)}</title>`,
-	);
+const formulaPlugins = instantiatePlugins([mathAccessibility, selectableMathText]);
+
+/**
+ * The speech worker has to stay referenced while a formula waits on it, and
+ * unreferenced afterwards so the build can exit.
+ */
+function setSpeechWorkerHeld(mathjax: MathJaxInstance, held: boolean): void {
+	const thread = mathjax.startup.document?.webworker?.worker?.worker;
+	if (!thread) return;
+	if (held) thread.ref?.();
+	else thread.unref?.();
 }
 
 let pending: Promise<void> = Promise.resolve();
@@ -142,11 +170,17 @@ export function texFromHtml(html: string): string {
 
 async function renderTexNow(tex: string, display: boolean): Promise<string> {
 	const mathjax = await startMathJax();
+	setSpeechWorkerHeld(mathjax, true);
 	try {
 		const node = await mathjax.tex2svgPromise(tex, { display });
-		return addTitle(mathjax.startup.adaptor.outerHTML(node), tex);
+		const tree = fragmentParser.parse(mathjax.startup.adaptor.outerHTML(node)) as Root;
+		const file = { path: 'math.svg', cwd: '', data: { tex } };
+		await applyPlugins(tree, file, formulaPlugins);
+		return toHtml(tree);
 	} catch (error) {
 		throw new Error(`Failed to render TeX: ${errorText(error)}\n${tex}`);
+	} finally {
+		setSpeechWorkerHeld(mathjax, false);
 	}
 }
 
