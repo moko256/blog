@@ -1,41 +1,31 @@
 import { visit } from 'unist-util-visit';
-import type { Element, ElementContent, Root } from 'hast';
+import type { Element, Root } from 'hast';
 
 export interface MathHtmlFile {
 	data: Record<string, unknown>;
 }
 
-function textOf(node: Element): string {
-	return node.children
-		.filter((child) => child.type === 'text')
-		.map((child) => child.value)
-		.join('')
-		.trim();
+/**
+ * MathJax's explorer describes an expression with these aria attributes.
+ * `aria-roledescription` is the default "math". The braille role description
+ * is the blank cell MathJax uses so a braille display does not spell that word.
+ * https://docs.mathjax.org/en/v4.0/basic/accessibility.html
+ */
+const ROLE_DESCRIPTION = 'math';
+const BRAILLE_ROLE_DESCRIPTION = '\u2800';
+
+function stringProperty(node: Element, key: string): string | undefined {
+	const value = node.properties?.[key];
+	return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
-/**
- * MathJax speech hangs the label on `data-semantic-speech-none`. Screen readers
- * do not read that attribute, and the SVG pass drops every `data-*` attribute,
- * so the spoken form is copied into `<title>` and `aria-label` first.
- * A second pass has already dropped the attribute, so an existing title stays.
- */
-function accessibleName(tree: Root, file: MathHtmlFile): string | undefined {
-	let spoken: string | undefined;
-	let title: string | undefined;
+function firstProperty(tree: Root, key: string): string | undefined {
+	let found: string | undefined;
 	visit(tree, 'element', (node) => {
-		if (!spoken) {
-			const value = node.properties?.dataSemanticSpeechNone;
-			if (typeof value === 'string' && value.trim()) spoken = value.trim();
-		}
-		if (!title && node.tagName === 'title') {
-			const value = textOf(node);
-			if (value) title = value;
-		}
+		if (found) return;
+		found = stringProperty(node, key);
 	});
-	if (spoken) return spoken;
-	if (title) return title;
-	const tex = file.data.tex;
-	return typeof tex === 'string' && tex.trim() ? tex.trim() : undefined;
+	return found;
 }
 
 function isDataAttribute(key: string): boolean {
@@ -49,33 +39,41 @@ function stripDataAttributes(node: Element): void {
 	}
 }
 
-function titleElement(name: string): ElementContent {
-	return {
-		type: 'element',
-		tagName: 'title',
-		properties: {},
-		children: [{ type: 'text', value: name }],
-	};
-}
-
 /**
- * Give each formula SVG an accessible name from MathJax speech.
- * The name falls back to the TeX source when speech did not run.
+ * Speech and braille arrive as `data-semantic-*`. Screen readers read
+ * `aria-label` and `aria-braillelabel` instead, and the SVG pass drops `data-*`,
+ * so those values are copied onto each formula svg. `<title>` is removed;
+ * the selectable TeX text carries the source.
  * Same shape as the HTML postprocess plugins: call it to get a transformer.
  */
 export function mathAccessibility() {
 	return function mathAccessibilityTransformer(tree: Root, file: MathHtmlFile): void {
-		const name = accessibleName(tree, file);
+		const tex = typeof file.data.tex === 'string' ? file.data.tex.trim() : '';
+		const spoken =
+			firstProperty(tree, 'dataSemanticSpeechNone') ?? firstProperty(tree, 'ariaLabel') ?? (tex || undefined);
+		const braille =
+			firstProperty(tree, 'dataSemanticBraille') ??
+			firstProperty(tree, 'aria-braillelabel') ??
+			firstProperty(tree, 'ariaBrailleLabel');
+
 		visit(tree, 'element', (node) => {
 			stripDataAttributes(node);
-			if (!name || node.tagName !== 'svg') return;
+			if (node.tagName === 'svg') {
+				node.children = node.children.filter(
+					(child) => !(child.type === 'element' && child.tagName === 'title'),
+				);
+			}
+			if (node.tagName !== 'svg') return;
 			node.properties ??= {};
-			node.properties.ariaLabel = name;
 			if (node.properties.role === undefined) node.properties.role = 'img';
-			node.children = node.children.filter(
-				(child) => !(child.type === 'element' && child.tagName === 'title'),
-			);
-			node.children.unshift(titleElement(name));
+			if (!spoken) return;
+			node.properties.ariaLabel = spoken;
+			node.properties.ariaRoleDescription = ROLE_DESCRIPTION;
+			if (!braille) return;
+			// These two names are not in the HTML property list, so the hyphenated
+			// form is what gets written. The camelCase form is dropped by SVGO.
+			node.properties['aria-braillelabel'] = braille;
+			node.properties['aria-brailleroledescription'] = BRAILLE_ROLE_DESCRIPTION;
 		});
 	};
 }

@@ -12,7 +12,10 @@ function formula() {
 			{
 				type: 'element',
 				tagName: 'mjx-container',
-				properties: { dataSemanticSpeechNone: 'one half' },
+						properties: {
+							dataSemanticSpeechNone: 'one half',
+							dataSemanticBraille: '⠼⠁⠌⠆',
+						},
 				children: [
 					{
 						type: 'element',
@@ -43,29 +46,35 @@ function file(tex) {
 	return { path: 'math.svg', cwd: '', data: { tex } };
 }
 
-test('copies MathJax speech into the svg title and aria-label', async () => {
+test('copies MathJax speech and braille onto aria attributes and drops title', async () => {
 	const tree = formula();
 	const transformers = instantiatePlugins([mathAccessibility]);
 	await applyPlugins(tree, file('\\frac{1}{2}'), transformers);
 	const html = stringifyHtmlDocument(tree);
-	assert.match(html, /<svg[^>]*aria-label="one half"/);
-	assert.match(html, /<title>one half<\/title>/);
+	assert.match(html, /aria-label="one half"/);
+	assert.match(html, /aria-braillelabel="⠼⠁⠌⠆"/);
+	assert.match(html, /aria-roledescription="math"/);
+	assert.match(html, /aria-brailleroledescription="⠀"/);
+	assert.doesNotMatch(html, /<title>/);
 	assert.doesNotMatch(html, /\\frac\{1\}\{2\}/);
 	assert.doesNotMatch(html, /data-semantic|data-mml-node|data-c=/);
 	assert.match(html, /id="MJX-4-NCM-N-31"/);
 	assert.match(html, /d="M0 0"/);
 });
 
-test('falls back to the TeX source when speech and title are missing', async () => {
+test('falls back to the TeX source when speech is missing', async () => {
 	const tree = formula();
 	delete tree.children[0].properties.dataSemanticSpeechNone;
+	delete tree.children[0].properties.dataSemanticBraille;
 	const svg = tree.children[0].children[0];
 	svg.children = svg.children.filter((child) => child.tagName !== 'title');
 	const transformers = instantiatePlugins([mathAccessibility]);
 	await applyPlugins(tree, file('E=mc^2'), transformers);
 	const html = stringifyHtmlDocument(tree);
-	assert.match(html, /<title>E=mc\^2<\/title>/);
+	assert.doesNotMatch(html, /<title>/);
 	assert.match(html, /aria-label="E=mc\^2"/);
+	assert.match(html, /aria-roledescription="math"/);
+	assert.doesNotMatch(html, /aria-braillelabel/);
 });
 
 test('appends one transparent text node with the TeX source', async () => {
@@ -83,7 +92,9 @@ test('appends one transparent text node with the TeX source', async () => {
 	assert.match(texts[0], new RegExp(`class="${MATH_SOURCE_CLASS}"`));
 	assert.match(texts[0], /aria-hidden="true"/);
 	assert.doesNotMatch(texts[0], />a < b/);
-	assert.match(html, /<title>one half<\/title>/);
+	assert.doesNotMatch(html, /<title>/);
+	assert.match(html, /aria-label="one half"/);
+	assert.match(html, /aria-braillelabel="⠼⠁⠌⠆"/);
 });
 
 test('stretches the source across the formula viewBox', async () => {

@@ -77,7 +77,7 @@ function configureMathJax(): void {
 	config.options = {
 		enableEnrichment: true,
 		enableSpeech: true,
-		enableBraille: false,
+		enableBraille: true,
 		sre: {
 			domain: 'clearspeak',
 			style: 'default',
