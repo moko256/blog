@@ -2,10 +2,16 @@ import { access, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PurgeCSS } from 'purgecss';
+import {
+	parseHtmlDocument,
+	stringifyHtmlDocument,
+	styleElementFromCss,
+	stylesheetLinksIn,
+} from './lib/html-hast.mjs';
+import { purgeInlineStyleAttributes } from './lib/purge-style-attributes.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.resolve(repoRoot, process.argv[2] ?? 'dist');
-const linkPattern = /<link\b[^>]*?\bhref=(?:"([^"]+\.css)"|'([^']+\.css)'|([^\s>"']+\.css))[^>]*>/g;
 
 function formatChange(before, after) {
 	const delta = after - before;
@@ -35,36 +41,39 @@ let stylesheetCount = 0;
 let inlinedBytes = 0;
 let htmlBefore = 0;
 let htmlAfter = 0;
+let styleAttrBefore = 0;
+let styleAttrAfter = 0;
 
 if (process.env.GITHUB_ACTIONS === 'true') console.log('::group::PurgeCSS');
 console.log('PurgeCSS: purge each page, inline the result, then remove the CSS files');
 
 for (const htmlPath of htmlFiles) {
 	const original = await readFile(htmlPath, 'utf8');
-	linkPattern.lastIndex = 0;
-	const links = [...original.matchAll(linkPattern)];
+	const tree = parseHtmlDocument(original);
+	const links = stylesheetLinksIn(tree);
 	const relativeHtml = path.relative(dist, htmlPath);
+
 	if (links.length === 0) {
 		console.log(`${relativeHtml}  no stylesheet`);
 		continue;
 	}
 
-	const replacements = [];
-	for (const match of links) {
-		const href = match[1] ?? match[2] ?? match[3];
-		const cssPath = cssPathForHref(href);
+	const purgeContent = stringifyHtmlDocument(tree);
+
+	for (const link of links) {
+		const cssPath = cssPathForHref(link.href);
 		try {
 			await access(cssPath);
 		} catch {
 			throw new Error(
-				`${relativeHtml} links ${href}, but ${path.relative(repoRoot, cssPath)} is missing. build.inlineStylesheets must be "never".`,
+				`${relativeHtml} links ${link.href}, but ${path.relative(repoRoot, cssPath)} is missing. build.inlineStylesheets must be "never".`,
 			);
 		}
 		const css = await readFile(cssPath, 'utf8');
 		const cssBefore = Buffer.byteLength(css);
 		usedCss.set(cssPath, cssBefore);
 		const [result] = await new PurgeCSS().purge({
-			content: [{ raw: original, extension: 'html' }],
+			content: [{ raw: purgeContent, extension: 'html' }],
 			css: [{ raw: css }],
 			rejected: true,
 		});
@@ -72,16 +81,23 @@ for (const htmlPath of htmlFiles) {
 		const cssAfter = Buffer.byteLength(purged);
 		inlinedBytes += cssAfter;
 		stylesheetCount += 1;
-		replacements.push(purged ? `<style>${purged}</style>` : '');
+		link.parent.children[link.index] = styleElementFromCss(purged);
 		const rejected = result.rejected?.length ?? 0;
 		console.log(
 			`${relativeHtml}  ${path.relative(dist, cssPath)}  ${formatChange(cssBefore, cssAfter)}  rejected ${rejected}`,
 		);
 	}
 
-	let index = 0;
-	linkPattern.lastIndex = 0;
-	const html = original.replace(linkPattern, () => replacements[index++] ?? '');
+	const styleAttrResult = await purgeInlineStyleAttributes(tree);
+	if (styleAttrResult) {
+		styleAttrBefore += styleAttrResult.styleAttrBytesBefore;
+		styleAttrAfter += styleAttrResult.styleAttrBytesAfter;
+		console.log(
+			`${relativeHtml}  style attributes  ${formatChange(styleAttrResult.styleAttrBytesBefore, styleAttrResult.styleAttrBytesAfter)}  occurrences ${styleAttrResult.occurrences}  unique ${styleAttrResult.uniqueStyles}  rejected ${styleAttrResult.rejected}`,
+		);
+	}
+
+	const html = stringifyHtmlDocument(tree);
 	await writeFile(htmlPath, html);
 	const beforeBytes = Buffer.byteLength(original);
 	const afterBytes = Buffer.byteLength(html);
@@ -102,5 +118,8 @@ for (const [cssPath, bytes] of usedCss) {
 }
 
 console.log(`shared css -> inlined  ${formatChange(cssBefore, inlinedBytes)}`);
+if (styleAttrBefore > 0) {
+	console.log(`style attributes        ${formatChange(styleAttrBefore, styleAttrAfter)}`);
+}
 console.log(`html                  ${formatChange(htmlBefore, htmlAfter)}`);
 if (process.env.GITHUB_ACTIONS === 'true') console.log('::endgroup::');
