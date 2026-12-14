@@ -1,5 +1,5 @@
 import { visit } from 'unist-util-visit';
-import type { Element, Root } from 'hast';
+import type { Element, ElementContent, Root } from 'hast';
 
 export interface MathHtmlFile {
 	data: Record<string, unknown>;
@@ -39,11 +39,20 @@ function stripDataAttributes(node: Element): void {
 	}
 }
 
+function titleElement(name: string): ElementContent {
+	return {
+		type: 'element',
+		tagName: 'title',
+		properties: {},
+		children: [{ type: 'text', value: name }],
+	};
+}
+
 /**
  * Speech and braille arrive as `data-semantic-*`. Screen readers read
- * `aria-label` and `aria-braillelabel` instead, and the SVG pass drops `data-*`,
- * so those values are copied onto each formula svg. `<title>` is removed;
- * the selectable TeX text carries the source.
+ * `aria-label` and `aria-braillelabel`, and the SVG pass drops `data-*`,
+ * so those values are copied onto each formula svg. `<title>` keeps the
+ * same spoken name. The selectable TeX text carries the source.
  * Same shape as the HTML postprocess plugins: call it to get a transformer.
  */
 export function mathAccessibility() {
@@ -58,15 +67,14 @@ export function mathAccessibility() {
 
 		visit(tree, 'element', (node) => {
 			stripDataAttributes(node);
-			if (node.tagName === 'svg') {
-				node.children = node.children.filter(
-					(child) => !(child.type === 'element' && child.tagName === 'title'),
-				);
-			}
 			if (node.tagName !== 'svg') return;
 			node.properties ??= {};
 			if (node.properties.role === undefined) node.properties.role = 'img';
+			node.children = node.children.filter(
+				(child) => !(child.type === 'element' && child.tagName === 'title'),
+			);
 			if (!spoken) return;
+			node.children.unshift(titleElement(spoken));
 			node.properties.ariaLabel = spoken;
 			node.properties.ariaRoleDescription = ROLE_DESCRIPTION;
 			if (!braille) return;

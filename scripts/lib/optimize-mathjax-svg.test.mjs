@@ -89,7 +89,7 @@ test('formula SVGs keep one copy of a repeated glyph and stay paintable', async 
 	assert.doesNotMatch(svgs[1], /<path\b/);
 	assert.match(svgs[1], /<use\b[^>]*href="#mjx[^"]+"/);
 	assert.match(html, /fill="currentColor"/);
-	assert.doesNotMatch(html, /<title>/);
+	assert.match(html, /<title>e of t<\/title>/);
 	assert.match(html, /aria-label="e of t"/);
 	assert.match(html, /aria-roledescription="math"/);
 	assert.match(html, /aria-braillelabel="[^"]+"/);

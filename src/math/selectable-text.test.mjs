@@ -46,7 +46,7 @@ function file(tex) {
 	return { path: 'math.svg', cwd: '', data: { tex } };
 }
 
-test('copies MathJax speech and braille onto aria attributes and drops title', async () => {
+test('copies MathJax speech and braille onto the title and aria attributes', async () => {
 	const tree = formula();
 	const transformers = instantiatePlugins([mathAccessibility]);
 	await applyPlugins(tree, file('\\frac{1}{2}'), transformers);
@@ -55,7 +55,7 @@ test('copies MathJax speech and braille onto aria attributes and drops title', a
 	assert.match(html, /aria-braillelabel="⠼⠁⠌⠆"/);
 	assert.match(html, /aria-roledescription="math"/);
 	assert.match(html, /aria-brailleroledescription="⠀"/);
-	assert.doesNotMatch(html, /<title>/);
+	assert.match(html, /<title>one half<\/title>/);
 	assert.doesNotMatch(html, /\\frac\{1\}\{2\}/);
 	assert.doesNotMatch(html, /data-semantic|data-mml-node|data-c=/);
 	assert.match(html, /id="MJX-4-NCM-N-31"/);
@@ -71,7 +71,7 @@ test('falls back to the TeX source when speech is missing', async () => {
 	const transformers = instantiatePlugins([mathAccessibility]);
 	await applyPlugins(tree, file('E=mc^2'), transformers);
 	const html = stringifyHtmlDocument(tree);
-	assert.doesNotMatch(html, /<title>/);
+	assert.match(html, /<title>E=mc\^2<\/title>/);
 	assert.match(html, /aria-label="E=mc\^2"/);
 	assert.match(html, /aria-roledescription="math"/);
 	assert.doesNotMatch(html, /aria-braillelabel/);
@@ -92,7 +92,7 @@ test('appends one transparent text node with the TeX source', async () => {
 	assert.match(texts[0], new RegExp(`class="${MATH_SOURCE_CLASS}"`));
 	assert.match(texts[0], /aria-hidden="true"/);
 	assert.doesNotMatch(texts[0], />a < b/);
-	assert.doesNotMatch(html, /<title>/);
+	assert.match(html, /<title>one half<\/title>/);
 	assert.match(html, /aria-label="one half"/);
 	assert.match(html, /aria-braillelabel="⠼⠁⠌⠆"/);
 });
