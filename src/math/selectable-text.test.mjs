@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import { mathAccessibility } from './accessibility.ts';
 import { MATH_SOURCE_CLASS, selectableMathText } from './selectable-text.ts';
 import { applyPlugins, instantiatePlugins } from '../../scripts/lib/html-plugins.mjs';
