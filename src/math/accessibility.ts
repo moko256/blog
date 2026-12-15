@@ -51,8 +51,9 @@ function titleElement(name: string): ElementContent {
 /**
  * Speech and braille arrive as `data-semantic-*`. Screen readers read
  * `aria-label` and `aria-braillelabel`, and the SVG pass drops `data-*`,
- * so those values are copied onto each formula svg. `<title>` keeps the
- * same spoken name. The selectable TeX text carries the source.
+ * so those values are copied onto each formula svg. `<title>` stays the
+ * TeX source, separate from the spoken name. The selectable TeX text
+ * carries the same source.
  * Same shape as the HTML postprocess plugins: call it to get a transformer.
  */
 export function mathAccessibility() {
@@ -73,8 +74,8 @@ export function mathAccessibility() {
 			node.children = node.children.filter(
 				(child) => !(child.type === 'element' && child.tagName === 'title'),
 			);
+			if (tex) node.children.unshift(titleElement(tex));
 			if (!spoken) return;
-			node.children.unshift(titleElement(spoken));
 			node.properties.ariaLabel = spoken;
 			node.properties.ariaRoleDescription = ROLE_DESCRIPTION;
 			if (!braille) return;
