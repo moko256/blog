@@ -32,22 +32,20 @@ const svg = await renderTex(source, display);
 		margin-inline-end: 0.5ic;
 	}
 
-	/* The svg comes from set:html, so nest these rules under `.math`.
+	/* The svg comes from set:html, so it has no scope attribute.
 	   kiso.css caps every svg at the container width, which shrinks formulas. */
-	.math {
-		svg {
-			max-inline-size: none;
-			overflow: clip;
-			user-select: text;
-		}
+	.math :global(svg) {
+		max-inline-size: none;
+		overflow: clip;
+		user-select: text;
+	}
 
-		/* The source sits in a text node so it can be selected. The fill stays
-		   invisible; the size is set on the element so it covers the viewBox. */
-		.math-source {
-			fill: rgba(0, 0, 0, 0);
-			white-space: pre;
-			user-select: text;
-		}
+	/* The source sits in a text node so it can be selected. The fill stays
+	   invisible; the size is set on the element so it covers the viewBox. */
+	.math :global(.math-source) {
+		fill: rgba(0, 0, 0, 0);
+		white-space: pre;
+		user-select: text;
 	}
 </style>
 
