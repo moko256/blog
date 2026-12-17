@@ -7,14 +7,20 @@ import { SITE_LANG, SITE_TITLE } from "../consts";
 import { withBase } from "../paths";
 import Container from "../components/Container.astro";
 
-type Props = CollectionEntry<"blog">["data"];
+type Props = CollectionEntry<"blog">["data"] & {
+	markdownHref?: string;
+};
 
-const { title, description, pubDate, updatedDate } = Astro.props;
+const { title, description, pubDate, updatedDate, markdownHref } = Astro.props;
 ---
 
 <html lang={SITE_LANG}>
 	<head>
-		<BaseHead title={`${title} - ${SITE_TITLE}`} description={description} />
+		<BaseHead
+			title={`${title} - ${SITE_TITLE}`}
+			description={description}
+			markdownHref={markdownHref}
+		/>
 		<style>
 			.title {
 				overflow: hidden;
