@@ -5,6 +5,7 @@ import { formatChange } from './lib/format-change.mjs';
 import { parseHtmlDocument, stringifyHtmlDocument } from './lib/html-hast.mjs';
 import { applyPlugins, finalizePlugins, instantiatePlugins } from './lib/html-plugins.mjs';
 import { inlineCss } from './lib/inline-css.mjs';
+import { mergeAttributeStyles } from './lib/merge-attribute-styles.mjs';
 import { optimizeMathjaxSvg } from './lib/optimize-mathjax-svg.mjs';
 import { shortenClassNames } from './lib/shorten-class-names.mjs';
 
@@ -15,7 +16,7 @@ const dist = path.resolve(repoRoot, process.argv[2] ?? 'dist');
  * Astro `rehypePlugins` shape: a plugin, or `[plugin, options]`.
  * Each plugin returns `(tree, file) => void | Promise<void>`.
  */
-const plugins = [optimizeMathjaxSvg, [inlineCss, { dist, repoRoot }], shortenClassNames];
+const plugins = [optimizeMathjaxSvg, [inlineCss, { dist, repoRoot }], mergeAttributeStyles, shortenClassNames];
 
 async function htmlFilesUnder(dir) {
 	const found = [];
