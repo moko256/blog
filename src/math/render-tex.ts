@@ -8,6 +8,7 @@ import type { Root } from 'hast';
 import { applyPlugins, instantiatePlugins } from '../../scripts/lib/html-plugins.mjs';
 import { mathAccessibility } from './accessibility.ts';
 import { selectableMathText } from './selectable-text.ts';
+import { unwrapMathjax } from './unwrap-mathjax.ts';
 
 const projectRequire = createRequire(path.join(process.cwd(), 'package.json'));
 const mathjaxRequire = createRequire(projectRequire.resolve('mathjax'));
@@ -131,7 +132,8 @@ function errorText(error: unknown): string {
 
 const fragmentParser = unified().use(rehypeParse, { fragment: true });
 
-const formulaPlugins = instantiatePlugins([mathAccessibility, selectableMathText]);
+// Accessibility reads speech off `mjx-container` before that wrapper is removed.
+const formulaPlugins = instantiatePlugins([mathAccessibility, selectableMathText, unwrapMathjax]);
 
 /**
  * The speech worker has to stay referenced while a formula waits on it, and
