@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { renderTex } from '../../src/math/render-tex.ts';
-import { parseHtmlDocument, stringifyHtmlDocument } from './html-hast.mjs';
-import { optimizeMathjaxSvg } from './optimize-mathjax-svg.mjs';
+import { renderTex } from '../../../src/math/render-tex.ts';
+import type { HtmlFile } from '../plugins.ts';
+import { parseHtmlDocument, stringifyHtmlDocument } from '../html.ts';
+import { optimizeMathjaxSvg } from './index.ts';
 
-function page(body) {
+function page(body: string) {
 	return `<!doctype html><html><body>${body}</body></html>`;
 }
 
-function svg(inner) {
+function svg(inner: string) {
 	return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">${inner}</svg>`;
 }
 
-function run(html) {
+function run(html: string) {
 	const tree = parseHtmlDocument(html);
-	const file = { path: 'page.html', cwd: '.', data: {} };
+	const file: HtmlFile = { path: 'page.html', cwd: '.', data: {} };
 	optimizeMathjaxSvg()(tree, file);
 	return { html: stringifyHtmlDocument(tree), removed: file.data.svgGroupsRemoved };
 }
@@ -28,7 +29,7 @@ test('leaves duplicate groups outside MathJax formulas in place', () => {
 });
 
 test('shares one MathJax glyph and keeps a different glyph beside it', () => {
-	const glyph = (equation, name, d) =>
+	const glyph = (equation: number, name: string, d: string) =>
 		`<g id="MJX-${equation}-${name}"><path d="${d}"></path></g><use href="#MJX-${equation}-${name}"></use>`;
 	const { html, removed } = run(
 		page(
@@ -47,7 +48,7 @@ test('shares one MathJax glyph and keeps a different glyph beside it', () => {
 });
 
 test('shares MathJax glyph groups and leaves the surrounding HTML in place', () => {
-	const glyph = (equation) =>
+	const glyph = (equation: number) =>
 		`<defs><path id="MJX-${equation}-NCM-I-1D452" d="M124 129H140V140z"></path></defs><use xlink:href="#MJX-${equation}-NCM-I-1D452"></use>`;
 	const { html, removed } = run(
 		page(`<div class="math">${svg(glyph(1))}</div><p>and</p><div class="math">${svg(glyph(4))}</div>`),
@@ -64,7 +65,7 @@ test('shares MathJax glyph groups and leaves the surrounding HTML in place', () 
 });
 
 test('removes an empty defs after the glyph group is purged', () => {
-	const glyph = (equation) =>
+	const glyph = (equation: number) =>
 		`<defs><path id="MJX-${equation}-NCM-N-28" d="M1 1H4V4z"></path></defs><use href="#MJX-${equation}-NCM-N-28"></use>`;
 	const { html } = run(page(`${svg(glyph(1))}${svg(glyph(2))}`));
 	assert.equal(html.match(/<defs>/g)?.length, 1);

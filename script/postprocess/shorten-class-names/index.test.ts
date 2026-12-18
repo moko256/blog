@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { parseHtmlDocument, stringifyHtmlDocument } from './html-hast.mjs';
-import { scopeName, shortenClassNames } from './shorten-class-names.mjs';
+import type { HtmlFile } from '../plugins.ts';
+import { parseHtmlDocument, stringifyHtmlDocument } from '../html.ts';
+import { scopeName, shortenClassNames } from './index.ts';
 
-function run(html) {
+function run(html: string) {
 	const tree = parseHtmlDocument(html);
-	const file = { path: 'page.html', cwd: '.', data: {} };
+	const file: HtmlFile = { path: 'page.html', cwd: '.', data: {} };
 	shortenClassNames()(tree, file);
 	return { html: stringifyHtmlDocument(tree), changed: file.data.changed };
 }

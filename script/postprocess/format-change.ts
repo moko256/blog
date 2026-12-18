@@ -1,9 +1,8 @@
 /**
- * @param {number} before
- * @param {number} after
- * @returns {string}
+ * @param before Byte length before the change.
+ * @param after Byte length after the change.
  */
-export function formatChange(before, after) {
+export function formatChange(before: number, after: number): string {
 	const delta = after - before;
 	const percent = before === 0 ? 0 : (100 * delta) / before;
 	const sign = delta < 0 ? '' : '+';

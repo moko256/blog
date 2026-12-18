@@ -5,7 +5,7 @@ import { toHtml } from 'hast-util-to-html';
 import rehypeParse from 'rehype-parse';
 import { unified } from 'unified';
 import type { Root } from 'hast';
-import { applyPlugins, instantiatePlugins } from '../../scripts/lib/html-plugins.mjs';
+import { applyPlugins, instantiatePlugins } from '../../script/postprocess/plugins.ts';
 import { mathAccessibility } from './accessibility.ts';
 import { selectableMathText } from './selectable-text.ts';
 import { unwrapMathjax } from './unwrap-mathjax.ts';
