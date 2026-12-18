@@ -1,51 +1,25 @@
-export type LlmsPage = {
+export type LlmsLink = {
 	title: string;
-	/** Relative to `Base URL`, or to the `llms.txt` URL when that line is absent. */
 	href: string;
-	description?: string;
-	pubDate?: Date;
+	note?: string;
 };
 
-/**
- * `llms.txt` v2.1 order is H1, blockquote summary, optional Base URL, then
- * other blocks, then H2 file lists. The blurb is also a paragraph because
- * the page asks for one. File-list items are `[name](url)`; description and
- * `yyyy-MM-dd` are nested under the link.
- */
+/** Usual blog `llms.txt`: H1, summary blockquote, then H2 file lists. */
 export function renderLlmsTxt(input: {
 	title: string;
 	description: string;
-	baseUrl: string;
-	pages: LlmsPage[];
+	posts: LlmsLink[];
+	pages: LlmsLink[];
 }): string {
-	const baseUrl = input.baseUrl.endsWith('/') ? input.baseUrl : `${input.baseUrl}/`;
-	const lines = [
-		`# ${oneLine(input.title)}`,
-		'',
-		blockquote(input.description),
-		'',
-		`Base URL: ${baseUrl}`,
-		'',
-		oneLine(input.description),
-		'',
-		'## ページ',
-		'',
-	];
-	for (const page of input.pages) {
-		lines.push(`- [${escapeLinkText(page.title)}](${escapeDestination(page.href)})`);
-		if (page.description && oneLine(page.description)) {
-			lines.push(`  - ${oneLine(page.description)}`);
-		}
-		if (page.pubDate) lines.push(`  - ${formatIsoDate(page.pubDate)}`);
-	}
-	lines.push('');
-	return lines.join('\n');
+	const lines = [`# ${oneLine(input.title)}`, '', blockquote(input.description), ''];
+	appendSection(lines, '記事', input.posts);
+	appendSection(lines, 'ページ', input.pages);
+	return `${lines.join('\n').replace(/\n+$/, '')}\n`;
 }
 
-/** Public href for a page. Markdown sources keep their real extension. */
+/** Posts with a Markdown or MDX source are published at `{id}.md`. */
 export function markdownPublicHref(id: string, filePath: string | undefined): string {
-	const ext = sourceExtension(filePath);
-	return ext ? `${id}${ext}` : `${id}/`;
+	return sourceExtension(filePath) ? `${id}.md` : `${id}/`;
 }
 
 export function sourceExtension(filePath: string | undefined): '.md' | '.mdx' | null {
@@ -55,9 +29,15 @@ export function sourceExtension(filePath: string | undefined): '.md' | '.mdx' | 
 	return null;
 }
 
-/** Same calendar date as `<time>` in `FormattedDate.astro` (UTC). */
-export function formatIsoDate(date: Date): string {
-	return date.toISOString().slice(0, 10);
+function appendSection(lines: string[], heading: string, links: LlmsLink[]) {
+	if (links.length === 0) return;
+	lines.push(`## ${heading}`, '');
+	for (const link of links) {
+		const note = link.note ? oneLine(link.note) : '';
+		const item = `- [${escapeLinkText(link.title)}](${escapeDestination(link.href)})`;
+		lines.push(note ? `${item}: ${note}` : item);
+	}
+	lines.push('');
 }
 
 function oneLine(text: string): string {

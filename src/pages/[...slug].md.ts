@@ -1,16 +1,16 @@
 import type { APIRoute } from 'astro';
-import { markdownAliasPaths, markdownLinkHeader, readBlogSource } from '../markdown-source';
+import { markdownLinkHeader, markdownPaths, readBlogMarkdown } from '../markdown-source';
 
 export function getStaticPaths() {
-	return markdownAliasPaths();
+	return markdownPaths();
 }
 
 export const GET: APIRoute = async ({ props }) => {
-	const body = await readBlogSource(props.filePath);
+	const body = await readBlogMarkdown(props.filePath);
 	return new Response(body, {
 		headers: {
-			'Content-Type': props.contentType,
-			Link: markdownLinkHeader(props.id, props.filePath),
+			'Content-Type': 'text/markdown; charset=utf-8',
+			Link: markdownLinkHeader(props.id),
 		},
 	});
 };
