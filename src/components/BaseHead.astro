@@ -13,14 +13,12 @@ interface Props {
 	image?: ImageMetadata;
 	/** Site path of this page's Markdown source, when it has one. */
 	markdownHref?: string;
-	/** Site path of this post's ActivityPub Note. */
-	activityHref?: string;
 	jsonLd?: JsonLdDocument;
 }
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-const { title, description, markdownHref, activityHref, jsonLd } = Astro.props;
+const { title, description, markdownHref, jsonLd } = Astro.props;
 ---
 
 {/* Global Metadata */}
@@ -43,11 +41,6 @@ const { title, description, markdownHref, activityHref, jsonLd } = Astro.props;
 {
 	markdownHref && (
 		<link rel="alternate" type="text/markdown" href={withBase(markdownHref)} />
-	)
-}
-{
-	activityHref && (
-		<link rel="alternate" type="application/ld+json" href={withBase(activityHref)} />
 	)
 }
 

@@ -4,7 +4,6 @@ import BaseHead from "../components/BaseHead.astro";
 import FormattedDate from "../components/FormattedDate.astro";
 import "./../styles/prose/prose.css";
 import { SITE_LANG, SITE_TITLE } from "../consts";
-import { activityPubPath } from "../activitypub";
 import { postJsonLd, proseJsonLd, type JsonLdPost } from "../json-ld";
 import { absoluteUrl, withBase } from "../paths";
 import Container from "../components/Container.astro";
@@ -35,7 +34,6 @@ const jsonLd = postJsonLd({
 			title={pageTitle}
 			description={description}
 			markdownHref={markdownHref}
-			activityHref={activityPubPath(id)}
 			jsonLd={jsonLd}
 		/>
 		<style>
