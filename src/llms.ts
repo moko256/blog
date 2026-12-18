@@ -4,22 +4,20 @@ export type LlmsLink = {
 	note?: string;
 };
 
-/** Usual blog `llms.txt`: H1, summary blockquote, then H2 file lists. */
-export function renderLlmsTxt(input: {
-	title: string;
-	description: string;
-	posts: LlmsLink[];
-	pages: LlmsLink[];
-}): string {
+/** Usual blog `llms.txt`: H1, summary blockquote, then an H2 file list of posts. */
+export function renderLlmsTxt(input: { title: string; description: string; posts: LlmsLink[] }): string {
 	const lines = [`# ${oneLine(input.title)}`, '', blockquote(input.description), ''];
 	appendSection(lines, '記事', input.posts);
-	appendSection(lines, 'ページ', input.pages);
 	return `${lines.join('\n').replace(/\n+$/, '')}\n`;
 }
 
-/** Posts with a Markdown or MDX source are published at `{id}.md`. */
-export function markdownPublicHref(id: string, filePath: string | undefined): string {
-	return sourceExtension(filePath) ? `${id}.md` : `${id}/`;
+/**
+ * Link target for one post. Pages whose source is not Markdown or MDX are
+ * omitted. HTML is only for a Markdown source we could not turn into `.md`.
+ */
+export function llmsHref(id: string, filePath: string | undefined, generated: boolean): string | null {
+	if (!sourceExtension(filePath)) return null;
+	return generated ? `${id}.md` : `${id}/`;
 }
 
 export function sourceExtension(filePath: string | undefined): '.md' | '.mdx' | null {

@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
-import { markdownPublicHref, renderLlmsTxt, sourceExtension } from './llms.ts';
+import { llmsHref, renderLlmsTxt, sourceExtension } from './llms.ts';
 import { formatFrontmatterDate, parseFrontmatter, sourceToMarkdown } from './post-markdown.ts';
 
 test('every markdown source is linked as .md', () => {
 	assert.equal(sourceExtension('blog/261212-1-init.md'), '.md');
 	assert.equal(sourceExtension('blog/261213-1-pi-d.mdx'), '.mdx');
-	assert.equal(markdownPublicHref('261212-1-init', 'blog/261212-1-init.md'), '261212-1-init.md');
-	assert.equal(markdownPublicHref('261213-1-pi-d', 'blog/261213-1-pi-d.mdx'), '261213-1-pi-d.md');
-	assert.equal(markdownPublicHref('dev/03-using-mdx', 'blog/dev/03-using-mdx.mdx'), 'dev/03-using-mdx.md');
-	assert.equal(markdownPublicHref('made-up', undefined), 'made-up/');
+	assert.equal(llmsHref('261212-1-init', 'blog/261212-1-init.md', true), '261212-1-init.md');
+	assert.equal(llmsHref('261213-1-pi-d', 'blog/261213-1-pi-d.mdx', true), '261213-1-pi-d.md');
+	assert.equal(llmsHref('dev/03-using-mdx', 'blog/dev/03-using-mdx.mdx', true), 'dev/03-using-mdx.md');
+	assert.equal(llmsHref('broken', 'blog/broken.mdx', false), 'broken/');
+	assert.equal(llmsHref('home', undefined, false), null);
+	assert.equal(llmsHref('404', 'src/pages/404.astro', false), null);
 });
 
 test('frontmatter dates become yyyy-MM-dd', () => {
@@ -19,7 +21,7 @@ test('frontmatter dates become yyyy-MM-dd', () => {
 	assert.equal(formatFrontmatterDate('Jun 19 2024'), '2024-06-19');
 });
 
-test('llms.txt is a summary and two file lists', () => {
+test('llms.txt lists posts and falls back to HTML only when .md failed', () => {
 	const text = renderLlmsTxt({
 		title: "moko256's blog",
 		description: '日記を兼ねた備忘録。技術系の話が多くなる予定。',
@@ -34,10 +36,11 @@ test('llms.txt is a summary and two file lists', () => {
 				href: '261212-1-init.md',
 				note: 'Astroでブログを作ることにした',
 			},
-		],
-		pages: [
-			{ title: "moko256's blog", href: './' },
-			{ title: '404 Not Found', href: '404.html' },
+			{
+				title: '壊れた記事',
+				href: 'broken/',
+				note: '変換できなかった',
+			},
 		],
 	});
 	assert.equal(
@@ -50,13 +53,11 @@ test('llms.txt is a summary and two file lists', () => {
 
 - [速度型PI-D](261213-1-pi-d.md): 速度型 + 微分先行型PID制御をStormworksに導入してみる
 - [A \\[bracket\\] title](261212-1-init.md): Astroでブログを作ることにした
-
-## ページ
-
-- [moko256's blog](./)
-- [404 Not Found](404.html)
+- [壊れた記事](broken/): 変換できなかった
 `,
 	);
+	assert.equal(text.includes('404.html'), false);
+	assert.equal(text.includes('./'), false);
 });
 
 test('mdx imports are dropped and custom tags stay', () => {

@@ -1,7 +1,7 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content';
 import BlogPost from '../layouts/BlogPost.astro';
-import { markdownPublicHref, sourceExtension } from '../llms';
+import { markdownGenerated } from '../markdown-source';
 
 export async function getStaticPaths() {
 	const posts = await getCollection('blog');
@@ -14,8 +14,7 @@ type Props = CollectionEntry<'blog'>;
 
 const post = Astro.props;
 const { Content } = await render(post);
-const sourceHref = markdownPublicHref(post.id, post.filePath);
-const markdownHref = sourceExtension(post.filePath) ? sourceHref : undefined;
+const markdownHref = (await markdownGenerated(post.filePath)) ? `${post.id}.md` : undefined;
 ---
 
 <BlogPost {...post.data} markdownHref={markdownHref}>
