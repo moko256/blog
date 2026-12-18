@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { mathAccessibility } from './accessibility.ts';
 import { unwrapMathjax } from './unwrap-mathjax.ts';
-import { applyPlugins, instantiatePlugins } from '../../scripts/lib/html-plugins.mjs';
-import { stringifyHtmlDocument } from '../../scripts/lib/html-hast.mjs';
+import { applyPlugins, instantiatePlugins } from '../../script/postprocess/plugins.ts';
+import { stringifyHtmlDocument } from '../../script/postprocess/html.ts';
 
 function formula() {
 	return {

@@ -1,25 +1,31 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatChange } from './lib/format-change.mjs';
-import { parseHtmlDocument, stringifyHtmlDocument } from './lib/html-hast.mjs';
-import { applyPlugins, finalizePlugins, instantiatePlugins } from './lib/html-plugins.mjs';
-import { inlineCss } from './lib/inline-css.mjs';
-import { mergeAttributeStyles } from './lib/merge-attribute-styles.mjs';
-import { optimizeMathjaxSvg } from './lib/optimize-mathjax-svg.mjs';
-import { shortenClassNames } from './lib/shorten-class-names.mjs';
+import { formatChange } from './format-change.ts';
+import { parseHtmlDocument, stringifyHtmlDocument } from './html.ts';
+import { inlineCss } from './inline-css/index.ts';
+import { mergeAttributeStyles } from './merge-attribute-styles/index.ts';
+import { optimizeMathjaxSvg } from './optimize-mathjax-svg/index.ts';
+import { applyPlugins, finalizePlugins, instantiatePlugins, type HtmlFile, type HtmlPluginEntry } from './plugins.ts';
+import { shortenClassNames } from './shorten-class-names/index.ts';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// script/postprocess/index.ts sits two directories below the repository root.
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dist = path.resolve(repoRoot, process.argv[2] ?? 'dist');
 
 /**
  * Astro `rehypePlugins` shape: a plugin, or `[plugin, options]`.
  * Each plugin returns `(tree, file) => void | Promise<void>`.
  */
-const plugins = [optimizeMathjaxSvg, [inlineCss, { dist, repoRoot }], mergeAttributeStyles, shortenClassNames];
+const plugins: HtmlPluginEntry[] = [
+	optimizeMathjaxSvg,
+	[inlineCss, { dist, repoRoot }],
+	mergeAttributeStyles,
+	shortenClassNames,
+];
 
-async function htmlFilesUnder(dir) {
-	const found = [];
+async function htmlFilesUnder(dir: string): Promise<string[]> {
+	const found: string[] = [];
 	for (const entry of await readdir(dir, { withFileTypes: true })) {
 		const full = path.join(dir, entry.name);
 		if (entry.isDirectory()) found.push(...(await htmlFilesUnder(full)));
@@ -39,7 +45,7 @@ console.log('Postprocess HTML');
 for (const htmlPath of htmlFiles) {
 	const original = await readFile(htmlPath, 'utf8');
 	const tree = parseHtmlDocument(original);
-	const file = { path: htmlPath, cwd: dist, data: {} };
+	const file: HtmlFile = { path: htmlPath, cwd: dist, data: {} };
 	await applyPlugins(tree, file, transformers);
 	if (!file.data.changed) continue;
 

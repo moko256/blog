@@ -1,19 +1,16 @@
 import { PurgeCSS } from 'purgecss';
 import { visit } from 'unist-util-visit';
-import { stringifyHtmlDocument, styleElementFromCss } from './html-hast.mjs';
-
-/** @import { Element, Root } from 'hast' */
+import type { Element, Properties, Root } from 'hast';
+import { stringifyHtmlDocument } from '../html.ts';
+import { styleElementFromCss } from './stylesheets.ts';
 
 const CLASS_PREFIX = 'pc-';
 
 /**
  * Declarations that differ only by whitespace or property order share one key.
- * @param {string} style
- * @returns {string}
  */
-export function canonicalStyle(style) {
-	/** @type {string[]} */
-	const declarations = [];
+export function canonicalStyle(style: string): string {
+	const declarations: string[] = [];
 	for (const part of style.split(';')) {
 		const trimmed = part.trim();
 		if (!trimmed) continue;
@@ -28,35 +25,31 @@ export function canonicalStyle(style) {
 	return declarations.join(';');
 }
 
-/**
- * @param {Element['properties']} properties
- * @param {string} className
- */
-function addClassName(properties, className) {
+function addClassName(properties: Properties | undefined, className: string): void {
 	if (!properties) {
 		return;
 	}
-	const current = properties.className;
+	const current = properties.className as string | Array<string> | undefined;
 	if (current === undefined) {
-		properties.className = className;
+		(properties as unknown as { className: string }).className = className;
 		return;
 	}
 	if (Array.isArray(current)) {
 		current.push(className);
 		return;
 	}
-	properties.className = `${current} ${className}`.trim();
+	(properties as unknown as { className: string }).className = `${current} ${className}`.trim();
 }
 
-/**
- * @param {Root} tree
- * @returns {Promise<{ styleAttrBytesBefore: number, styleAttrBytesAfter: number, occurrences: number, uniqueStyles: number, rejected: number } | null>}
- */
-export async function purgeInlineStyleAttributes(tree) {
-	/** @type {Map<string, number>} */
-	const styleToIndex = new Map();
-	/** @type {string[]} */
-	const selectors = [];
+export async function purgeInlineStyleAttributes(tree: Root): Promise<{
+	styleAttrBytesBefore: number;
+	styleAttrBytesAfter: number;
+	occurrences: number;
+	uniqueStyles: number;
+	rejected: number;
+} | null> {
+	const styleToIndex = new Map<string, number>();
+	const selectors: string[] = [];
 	let styleAttrBytesBefore = 0;
 	let classAttrBytesAfter = 0;
 	let occurrences = 0;
@@ -97,11 +90,10 @@ export async function purgeInlineStyleAttributes(tree) {
 		css: [{ raw: rawCss }],
 		rejected: true,
 	});
-	const purgedCss = result.css ?? '';
-	const rejected = result.rejected?.length ?? 0;
+	const purgedCss = result!.css ?? '';
+	const rejected = result!.rejected?.length ?? 0;
 
-	/** @type {Element | undefined} */
-	let head;
+	let head: Element | undefined;
 	visit(tree, 'element', (node) => {
 		if (node.tagName === 'head') {
 			head = node;

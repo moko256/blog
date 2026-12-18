@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { parseHtmlDocument, stringifyHtmlDocument } from './html-hast.mjs';
-import { mergeAttributeStyles } from './merge-attribute-styles.mjs';
+import type { HtmlFile } from '../plugins.ts';
+import { parseHtmlDocument, stringifyHtmlDocument } from '../html.ts';
+import { mergeAttributeStyles } from './index.ts';
 
-async function run(html) {
+async function run(html: string) {
 	const tree = parseHtmlDocument(html);
-	const file = { path: 'page.html', cwd: '.', data: {} };
+	const file: HtmlFile = { path: 'page.html', cwd: '.', data: {} };
 	await mergeAttributeStyles()(tree, file);
 	return { html: stringifyHtmlDocument(tree), changed: file.data.changed };
 }

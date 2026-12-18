@@ -1,29 +1,32 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { parseHtmlDocument, stringifyHtmlDocument } from './html-hast.mjs';
-import { applyPlugins, finalizePlugins, instantiatePlugins } from './html-plugins.mjs';
+import type { Element, Root } from 'hast';
+import { parseHtmlDocument, stringifyHtmlDocument } from './html.ts';
+import { applyPlugins, finalizePlugins, instantiatePlugins, type HtmlPluginTransformer } from './plugins.ts';
 
 test('instantiates each plugin once and awaits transformers in order', async () => {
-	const order = [];
+	const order: string[] = [];
 	let constructed = 0;
 
-	function bodyOf(tree) {
-		const html = tree.children.find((node) => node.type === 'element' && node.tagName === 'html');
-		return html?.children.find((node) => node.type === 'element' && node.tagName === 'body');
+	function bodyOf(tree: Root): Element | undefined {
+		const html = tree.children.find(
+			(node): node is Element => node.type === 'element' && node.tagName === 'html',
+		);
+		return html?.children.find((node): node is Element => node.type === 'element' && node.tagName === 'body');
 	}
 
 	function first() {
 		constructed += 1;
-		return async (tree) => {
+		return async (tree: Root) => {
 			order.push('first');
 			bodyOf(tree)?.children.push({ type: 'comment', value: 'first' });
 		};
 	}
 
-	function second(options) {
+	function second(options: { mark: string }) {
 		constructed += 1;
 		assert.equal(options.mark, 'second');
-		const transform = (tree) => {
+		const transform: HtmlPluginTransformer = (tree) => {
 			order.push('second');
 			bodyOf(tree)?.children.push({ type: 'comment', value: options.mark });
 		};
