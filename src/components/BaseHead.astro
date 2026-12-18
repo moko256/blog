@@ -4,17 +4,19 @@
 import '../styles/global.css';
 import type { ImageMetadata } from 'astro';
 import { SITE_TITLE } from '../consts';
+import { serializeJsonLd, type JsonLdDocument } from '../json-ld';
 import { absoluteUrl, withBase } from '../paths';
 
 interface Props {
 	title: string;
 	description: string;
 	image?: ImageMetadata;
+	jsonLd?: JsonLdDocument;
 }
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-const { title, description } = Astro.props;
+const { title, description, jsonLd } = Astro.props;
 ---
 
 {/* Global Metadata */}
@@ -46,3 +48,9 @@ const { title, description } = Astro.props;
 
 {/* Twitter */}
 <meta name="twitter:card" content="summary_large_image" />
+
+{
+	jsonLd && (
+		<script is:inline type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />
+	)
+}

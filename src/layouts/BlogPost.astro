@@ -4,17 +4,32 @@ import BaseHead from "../components/BaseHead.astro";
 import FormattedDate from "../components/FormattedDate.astro";
 import "./../styles/prose/prose.css";
 import { SITE_LANG, SITE_TITLE } from "../consts";
-import { withBase } from "../paths";
+import { postJsonLd, proseJsonLd, type JsonLdPost } from "../json-ld";
+import { absoluteUrl, withBase } from "../paths";
 import Container from "../components/Container.astro";
 
-type Props = CollectionEntry<"blog">["data"];
+type Props = CollectionEntry<"blog">["data"] & {
+	id: string;
+	posts: JsonLdPost[];
+};
 
-const { title, description, pubDate, updatedDate } = Astro.props;
+const { title, description, pubDate, updatedDate, id, posts } = Astro.props;
+const pageTitle = `${title} - ${SITE_TITLE}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+// The slot is the prose. Read it for articleBody and images; `<slot />` still draws the page.
+const prose = proseJsonLd((await Astro.slots.render("default")) ?? "", canonical);
+const jsonLd = postJsonLd({
+	blogRoot: absoluteUrl(Astro.site!),
+	canonical,
+	pageTitle,
+	post: { id, title, description, pubDate, updatedDate, ...prose },
+	posts,
+});
 ---
 
 <html lang={SITE_LANG}>
 	<head>
-		<BaseHead title={`${title} - ${SITE_TITLE}`} description={description} />
+		<BaseHead title={pageTitle} description={description} jsonLd={jsonLd} />
 		<style>
 			.title {
 				overflow: hidden;
