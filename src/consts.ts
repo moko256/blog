@@ -4,3 +4,6 @@
 export const SITE_TITLE = 'moko256\'s blog';
 export const SITE_DESCRIPTION = '日記を兼ねた備忘録。技術系の話が多くなる予定。';
 export const SITE_LANG = 'ja';
+
+/** The site has no byline. JSON-LD uses this name and nothing else about a person. */
+export const SITE_AUTHOR = 'moko256';

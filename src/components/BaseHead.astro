@@ -4,6 +4,7 @@
 import '../styles/global.css';
 import type { ImageMetadata } from 'astro';
 import { SITE_TITLE } from '../consts';
+import { serializeJsonLd, type JsonLdDocument } from '../json-ld';
 import { absoluteUrl, withBase } from '../paths';
 
 interface Props {
@@ -12,11 +13,12 @@ interface Props {
 	image?: ImageMetadata;
 	/** Site path of this page's Markdown source, when it has one. */
 	markdownHref?: string;
+	jsonLd?: JsonLdDocument;
 }
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-const { title, description, markdownHref } = Astro.props;
+const { title, description, markdownHref, jsonLd } = Astro.props;
 ---
 
 {/* Global Metadata */}
@@ -54,3 +56,9 @@ const { title, description, markdownHref } = Astro.props;
 
 {/* Twitter */}
 <meta name="twitter:card" content="summary_large_image" />
+
+{
+	jsonLd && (
+		<script is:inline type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />
+	)
+}

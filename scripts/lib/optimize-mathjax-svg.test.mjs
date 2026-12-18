@@ -78,6 +78,8 @@ test('formula SVGs keep one copy of a repeated glyph and stay paintable', async 
 	const before = first.length + second.length + sum.length;
 	const { html } = run(page(first + second + sum));
 	assert.match(first, /id="MJX-\d+-NCM-/);
+	assert.doesNotMatch(first, /mjx-container/);
+	assert.doesNotMatch(html, /mjx-container/);
 	assert.ok(html.length < before, `expected a smaller document, ${html.length} >= ${before}`);
 
 	const ids = new Set([...html.matchAll(/\bid="(mjx[^"]+)"/g)].map((match) => match[1]));
