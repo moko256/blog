@@ -3,19 +3,32 @@ import { getCollection } from "astro:content";
 import BaseHead from "../components/BaseHead.astro";
 import FormattedDate from "../components/FormattedDate.astro";
 import { SITE_DESCRIPTION, SITE_LANG, SITE_TITLE } from "../consts";
-import { withBase } from "../paths";
+import { comparePostsByDateDesc, indexJsonLd } from "../json-ld";
+import { absoluteUrl, withBase } from "../paths";
 import Container from "../components/Container.astro";
 import "./../styles/prose/prose.css";
 
-const posts = (await getCollection("blog")).sort(
-	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
+const posts = (await getCollection("blog"))
+	.map((post) => ({
+		id: post.id,
+		title: post.data.title,
+		description: post.data.description,
+		pubDate: post.data.pubDate,
+		updatedDate: post.data.updatedDate,
+	}))
+	.sort(comparePostsByDateDesc);
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const jsonLd = indexJsonLd({
+	blogRoot: absoluteUrl(Astro.site!),
+	canonical,
+	posts,
+});
 ---
 
 <!doctype html>
 <html lang={SITE_LANG}>
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} jsonLd={jsonLd} />
 	</head>
 	<body>
 		<main>
@@ -28,13 +41,13 @@ const posts = (await getCollection("blog")).sort(
 						{posts.map((post) => (
 							<li>
 								<a href={withBase(`${post.id}/`)}>
-									<b>{post.data.title}</b>
+									<b>{post.title}</b>
 								</a>
 								<p>
-									{post.data.description}
+									{post.description}
 									<br />
 									{"作成日: "}
-									<FormattedDate date={post.data.pubDate} />
+									<FormattedDate date={post.pubDate} />
 								</p>
 							</li>
 						))}
