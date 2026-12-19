@@ -111,6 +111,31 @@ test('merges same-hierarchy links into one css, purges it, and writes one style'
 	assert.ok(html.indexOf('.used') < html.indexOf('.keep'));
 });
 
+test('runs LightningCSS on purged stylesheet css with minify and baseline targets', async () => {
+	const { html } = await runInline(
+		'<!doctype html><html><head><link rel="stylesheet" href="/blog/_astro/a.css"></head><body><p class="used">x</p></body></html>',
+		{
+			'a.css':
+				'.used { color: rgb(255, 0, 0); -webkit-transition: color 200ms; transition: color 200ms; } .gone { color: black; }',
+		},
+	);
+	assert.match(html, /<style>\.used\{color:red;transition:color \.2s\}<\/style>/);
+	assert.doesNotMatch(html, /\.gone|-webkit-|rgb\(/);
+});
+
+test('runs LightningCSS on css generated from repeated style attributes', async () => {
+	const { html } = await runInline(
+		'<!doctype html><html><head><link rel="stylesheet" href="/blog/_astro/a.css"></head><body><p class="used" style="color: rgb(255, 0, 0); margin: 0px">x</p><p class="used" style="margin:0px;color:rgb(255,0,0)">y</p></body></html>',
+		{
+			'a.css': '.used{color:blue}',
+		},
+	);
+	assert.match(html, /<style>\.used\{color:#00f\}<\/style>/);
+	assert.match(html, /<style>\.pc-0,\.pc-1\{color:red;margin:0\}<\/style>/);
+	assert.doesNotMatch(html, /style="/);
+	assert.doesNotMatch(html, /rgb\(/);
+});
+
 test('preserves merge order when later css repeats a selector', async () => {
 	const { html } = await runInline(
 		'<!doctype html><html><head><link rel="stylesheet" href="/blog/_astro/first.css"><link rel="stylesheet" href="/blog/_astro/second.css"></head><body><p class="item">x</p></body></html>',
@@ -119,7 +144,8 @@ test('preserves merge order when later css repeats a selector', async () => {
 			'second.css': '.item{color:blue}',
 		},
 	);
-	assert.match(html, /<style>\.item\{color:red\}\s*\.item\{color:blue\}<\/style>/);
+	assert.match(html, /<style>\.item\{color:#00f\}<\/style>/);
+	assert.doesNotMatch(html, /color:red/);
 });
 
 test('leaves stylesheet links in different parents as separate styles', async () => {
@@ -132,7 +158,7 @@ test('leaves stylesheet links in different parents as separate styles', async ()
 	);
 	assert.equal(html.match(/<style>/g)?.length, 2);
 	assert.match(html, /<head>[\s\S]*<style>\.head\{color:red\}<\/style>[\s\S]*<\/head>/);
-	assert.match(html, /<body><style>\.body\{color:blue\}<\/style>/);
+	assert.match(html, /<body><style>\.body\{color:#00f\}<\/style>/);
 });
 
 test('keeps a style between two links and does not merge across it', async () => {
@@ -145,7 +171,7 @@ test('keeps a style between two links and does not merge across it', async () =>
 	);
 	assert.match(
 		html,
-		/<style>\.a\{color:red\}<\/style><style>\.mid\{color:green\}<\/style><style>\.b\{color:blue\}<\/style>/,
+		/<style>\.a\{color:red\}<\/style><style>\.mid\{color:green\}<\/style><style>\.b\{color:#00f\}<\/style>/,
 	);
 });
 
@@ -166,7 +192,7 @@ test('runs attribute-style merging first, then merges same-hierarchy links', asy
 	await inlineCss({ dist, repoRoot: dist })(tree, file);
 	const html = stringifyHtmlDocument(tree);
 	assert.match(html, /<style>\.lead\{color:green;padding:0\}<\/style>/);
-	assert.match(html, /<style>\.item\{color:red\}\s*\.item\{margin:0\}<\/style>/);
+	assert.match(html, /<style>\.item\{color:red;margin:0\}<\/style>/);
 	assert.doesNotMatch(html, /rel="stylesheet"/);
 	assert.equal(html.match(/<style>/g)?.length, 2);
 });

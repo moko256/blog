@@ -28,6 +28,6 @@ test('inlining keeps unused css when PurgeCSS is not applied to the merged style
 	assert.equal(html.match(/<style>/g)?.length, 1);
 	assert.doesNotMatch(html, /rel="stylesheet"/);
 	assert.match(html, /\.used\{color:red\}/);
-	assert.match(html, /\.gone\{color:black\}/);
+	assert.match(html, /\.gone\{color:#000\}/);
 	assert.match(html, /\.keep\{margin:0\}/);
 });
