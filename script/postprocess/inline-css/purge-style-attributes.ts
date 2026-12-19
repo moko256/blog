@@ -1,7 +1,7 @@
-import { PurgeCSS } from 'purgecss';
 import { visit } from 'unist-util-visit';
 import type { Element, Properties, Root } from 'hast';
 import { stringifyHtmlDocument } from '../html.ts';
+import { purgeCss } from './purge.ts';
 import { styleElementFromCss } from './stylesheets.ts';
 
 const CLASS_PREFIX = 'pc-';
@@ -85,13 +85,9 @@ export async function purgeInlineStyleAttributes(tree: Root): Promise<{
 
 	const rawCss = selectors.join('');
 	const purgeContent = stringifyHtmlDocument(tree);
-	const [result] = await new PurgeCSS().purge({
-		content: [{ raw: purgeContent, extension: 'html' }],
-		css: [{ raw: rawCss }],
-		rejected: true,
-	});
-	const purgedCss = result!.css ?? '';
-	const rejected = result!.rejected?.length ?? 0;
+	const purged = await purgeCss(rawCss, purgeContent);
+	const purgedCss = purged.css;
+	const rejected = purged.rejected;
 
 	let head: Element | undefined;
 	visit(tree, 'element', (node) => {
