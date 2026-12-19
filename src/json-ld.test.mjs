@@ -128,14 +128,8 @@ test('article page matches the posting fields this site can fill', () => {
 		'@type': 'BlogPosting',
 		'@id': `${canonical}#blogposting`,
 		headline: init.title,
-		name: init.title,
-		description: init.description,
 		datePublished: '2026-12-12',
-		url: canonical,
-		inLanguage: 'ja',
 		author: { '@type': 'Person', name: 'moko256' },
-		isPartOf: { '@id': `${blogRoot}#blog` },
-		mainEntityOfPage: { '@id': canonical },
 	});
 	assert.equal(page['@id'], canonical);
 	assert.equal(page.name, `${init.title} - ${SITE_TITLE}`);
@@ -145,7 +139,9 @@ test('article page matches the posting fields this site can fill', () => {
 	assert.deepEqual(page.mainEntity, { '@id': posting['@id'] });
 	assert.equal('dateModified' in posting, false);
 	assert.equal('image' in posting, false);
-	assert.equal('articleBody' in posting, false);
+	for (const absent of ['name', 'description', 'url', 'inLanguage', 'isPartOf', 'mainEntityOfPage', 'articleBody']) {
+		assert.equal(absent in posting, false, absent);
+	}
 	assert.deepEqual(blog.blogPost, [
 		{ '@id': `${blogRoot}261213-1-pi-d/#blogposting` },
 		{ '@id': `${canonical}#blogposting` },
@@ -173,13 +169,13 @@ test('dateModified is the updated date and is omitted when the post has none', (
 	assert.equal(Object.hasOwn(find(unpublished, 'BlogPosting'), 'dateModified'), false);
 });
 
-test('prose text and images become articleBody and ImageObject', () => {
+test('prose images become ImageObject and articleBody stays off the posting', () => {
 	const pageUrl = `${blogRoot}261213-1-pi-d/`;
 	const prose = proseJsonLd(
 		'<p>前文</p><img src="/blog/_astro/car.webp" alt="雪景色"><p>式<span class="math"><svg><title>r(t)</title><text class="math-source">r(t)</text></svg></span>です</p><script>secret()</script>',
 		pageUrl,
 	);
-	assert.equal(prose.articleBody, '前文\n\n式r(t)です');
+	assert.equal('articleBody' in prose, false);
 	assert.deepEqual(prose.images, [
 		{
 			'@type': 'ImageObject',
@@ -197,9 +193,10 @@ test('prose text and images become articleBody and ImageObject', () => {
 		posts: [pid],
 	});
 	const posting = find(doc, 'BlogPosting');
-	assert.equal(posting.articleBody, '前文\n\n式r(t)です');
+	assert.equal('articleBody' in posting, false);
 	assert.deepEqual(posting.image, prose.images[0]);
 	assert.equal(JSON.stringify(posting).includes('secret'), false);
+	assert.equal(JSON.stringify(posting).includes('前文'), false);
 });
 
 test('several images stay a list and a blank alt adds no caption', () => {
@@ -207,7 +204,7 @@ test('several images stay a list and a blank alt adds no caption', () => {
 		'<img src="shot.jpg" alt=""><img src="https://cdn.example/a.jpeg" alt="二枚目">',
 		`${blogRoot}261213-1-pi-d/`,
 	);
-	assert.equal(prose.articleBody, undefined);
+	assert.equal('articleBody' in prose, false);
 	assert.deepEqual(prose.images, [
 		{
 			'@type': 'ImageObject',
@@ -243,13 +240,13 @@ test('serializes json-ld without raw characters that would break the script', ()
 		blogRoot,
 		canonical: `${blogRoot}${init.id}/`,
 		pageTitle: init.title,
-		post: { ...init, articleBody: 'a </script> & <b>' },
+		post: { ...init, title: 'a </script> & <b>' },
 		posts: [init],
 	});
 	const json = serializeJsonLd(doc);
 	assert.equal(json.includes('<'), false);
 	assert.equal(json.includes('>'), false);
 	assert.equal(json.includes('&'), false);
-	assert.equal(JSON.parse(json)['@graph'][0].articleBody, 'a </script> & <b>');
-	assert.match(json, /ブログを作りました/);
+	assert.equal(JSON.parse(json)['@graph'][0].headline, 'a </script> & <b>');
+	assert.match(json, /\\u003c/);
 });

@@ -2,7 +2,6 @@ import rehypeParse from 'rehype-parse';
 import { unified } from 'unified';
 import type { Element, ElementContent, Root } from 'hast';
 import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_LANG, SITE_TITLE } from './consts';
-import { MATH_SOURCE_CLASS } from './math/selectable-text';
 
 /**
  * Blog and BlogPosting JSON-LD from values the site already renders.
@@ -15,39 +14,6 @@ const WEBSITE_FRAGMENT = 'website';
 const POSTING_FRAGMENT = 'blogposting';
 const ITEM_LIST_FRAGMENT = 'itemlist';
 const ITEM_LIST_ORDER = 'https://schema.org/ItemListOrderDescending';
-
-const BLOCK = new Set([
-	'address',
-	'article',
-	'aside',
-	'blockquote',
-	'dd',
-	'div',
-	'dl',
-	'dt',
-	'figcaption',
-	'figure',
-	'footer',
-	'h1',
-	'h2',
-	'h3',
-	'h4',
-	'h5',
-	'h6',
-	'header',
-	'li',
-	'ol',
-	'p',
-	'section',
-	'table',
-	'tbody',
-	'td',
-	'tfoot',
-	'th',
-	'thead',
-	'tr',
-	'ul',
-]);
 
 const ENCODING_FORMAT: Record<string, string> = {
 	avif: 'image/avif',
@@ -67,7 +33,6 @@ export interface JsonLdPost {
 	description: string;
 	pubDate: Date;
 	updatedDate?: Date;
-	articleBody?: string;
 	images?: JsonLdImage[];
 }
 
@@ -171,21 +136,14 @@ function imageValue(images: JsonLdImage[]): JsonLdImage | JsonLdImage[] {
 	return images.length === 1 ? images[0] : images;
 }
 
-function fullPosting(blogRoot: string, post: JsonLdPost, url: string) {
+function fullPosting(post: JsonLdPost, url: string) {
 	return {
 		'@type': 'BlogPosting' as const,
 		'@id': nodeId(url, POSTING_FRAGMENT),
 		headline: post.title,
-		name: post.title,
-		description: post.description,
 		datePublished: isoDate(post.pubDate),
 		...(post.updatedDate ? { dateModified: isoDate(post.updatedDate) } : {}),
-		url,
-		inLanguage: SITE_LANG,
 		author: authorNode(),
-		isPartOf: { '@id': nodeId(rootOf(blogRoot), BLOG_FRAGMENT) } satisfies IdRef,
-		mainEntityOfPage: { '@id': url } satisfies IdRef,
-		...(post.articleBody ? { articleBody: post.articleBody } : {}),
 		...(post.images?.length ? { image: imageValue(post.images) } : {}),
 	};
 }
@@ -240,7 +198,7 @@ export function postJsonLd(input: {
 	return {
 		'@context': 'https://schema.org',
 		'@graph': [
-			fullPosting(input.blogRoot, input.post, input.canonical),
+			fullPosting(input.post, input.canonical),
 			{
 				'@type': 'ItemPage',
 				'@id': input.canonical,
@@ -268,73 +226,6 @@ const JSON_LD_ESCAPE: Record<string, string> = {
 /** JSON text safe to place inside `<script type="application/ld+json">`. */
 export function serializeJsonLd(data: JsonLdDocument): string {
 	return JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, (char) => JSON_LD_ESCAPE[char]);
-}
-
-function classNames(node: Element): string[] {
-	const value = node.properties?.className;
-	if (typeof value === 'string') return value.split(/\s+/).filter(Boolean);
-	if (!Array.isArray(value)) return [];
-	return value.filter((item): item is string => typeof item === 'string');
-}
-
-function elementText(node: Element): string {
-	let text = '';
-	for (const child of node.children) {
-		if (child.type === 'text') text += child.value;
-		else if (child.type === 'element') text += elementText(child);
-	}
-	return text;
-}
-
-/** TeX once. The title and the selectable source carry the same formula. */
-function svgText(svg: Element): string {
-	const sources: string[] = [];
-	const walk = (node: Element) => {
-		for (const child of node.children) {
-			if (child.type !== 'element') continue;
-			if (child.tagName === 'text' && classNames(child).includes(MATH_SOURCE_CLASS)) {
-				sources.push(elementText(child));
-				continue;
-			}
-			walk(child);
-		}
-	};
-	walk(svg);
-	if (sources.length) return sources.join(' ');
-	for (const child of svg.children) {
-		if (child.type === 'element' && child.tagName === 'title') return elementText(child).trim();
-	}
-	return '';
-}
-
-function visibleText(node: Root | ElementContent, inPre: boolean): string {
-	if (node.type === 'text') return inPre ? node.value : node.value.replace(/[\t\n\r]+/g, ' ');
-	if (node.type === 'root') {
-		let text = '';
-		for (const child of node.children) text += visibleText(child, inPre);
-		return text;
-	}
-	if (node.type !== 'element') return '';
-	const tag = node.tagName;
-	if (tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template') return '';
-	if (tag === 'svg') return svgText(node);
-	if (tag === 'br' || tag === 'hr') return '\n';
-	const childPre = inPre || tag === 'pre';
-	let text = '';
-	for (const child of node.children) text += visibleText(child, childPre);
-	if (tag === 'pre') return `\n${text.replace(/^\n+|\n+$/g, '')}\n`;
-	if (BLOCK.has(tag)) return `\n${text.trim()}\n`;
-	return text;
-}
-
-function articleText(tree: Root): string {
-	return visibleText(tree, false)
-		.replace(/\u00a0/g, ' ')
-		.split('\n')
-		.map((line) => line.replace(/[ \t]{2,}/g, ' ').trim())
-		.join('\n')
-		.replace(/\n{3,}/g, '\n\n')
-		.trim();
 }
 
 function propertyString(node: Element, key: string): string | undefined {
@@ -402,14 +293,12 @@ function collectImages(node: Root | ElementContent, pageUrl: string, images: Jso
 	}
 }
 
-/** Text and images inside the article `.prose`. The slot is that element. */
-export function proseJsonLd(html: string, pageUrl: string): { articleBody?: string; images?: JsonLdImage[] } {
+/** Images inside the article `.prose`. The slot is that element. */
+export function proseJsonLd(html: string, pageUrl: string): { images?: JsonLdImage[] } {
 	const tree = fragmentParser.parse(html) as Root;
-	const articleBody = articleText(tree);
 	const images: JsonLdImage[] = [];
 	collectImages(tree, pageUrl, images);
 	return {
-		...(articleBody ? { articleBody } : {}),
 		...(images.length ? { images } : {}),
 	};
 }
