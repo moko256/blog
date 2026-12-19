@@ -34,7 +34,9 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
+    "browserslist": "4.29.6",
     "hast-util-to-html": "^9.0.7",
+    "lightningcss": "1.33.0",
     "purgecss": "9.1.0",
     "rehype-parse": "^9.0.1",
     "unist-util-visit": "^5.2.0",
