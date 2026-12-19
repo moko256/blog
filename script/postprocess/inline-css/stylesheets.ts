@@ -35,6 +35,61 @@ export function stylesheetLinksIn(tree: Root): StylesheetLink[] {
 	return links;
 }
 
+function mediaOf(node: Element): string {
+	const media = node.properties?.media;
+	return typeof media === 'string' ? media : '';
+}
+
+function isIgnorableBetweenLinks(node: Nodes): boolean {
+	if (node.type === 'comment') return true;
+	return node.type === 'text' && node.value.trim() === '';
+}
+
+/**
+ * Stylesheet `<link>` tags that share a parent are one hierarchy. A run stays
+ * together across whitespace and comments. A different `media`, a `<style>`,
+ * or any other element starts a new group so cascade order stays intact.
+ * Links are kept in document order.
+ */
+export function stylesheetLinkGroupsIn(tree: Root): StylesheetLink[][] {
+	const groups: StylesheetLink[][] = [];
+
+	visit(tree, (node) => {
+		if (!('children' in node) || !Array.isArray(node.children)) return;
+		const parent = node as Parents;
+		let current: StylesheetLink[] = [];
+		const flush = () => {
+			if (current.length > 0) groups.push(current);
+			current = [];
+		};
+
+		for (let index = 0; index < parent.children.length; index += 1) {
+			const child = parent.children[index] as Nodes;
+			if (isStylesheetLink(child)) {
+				const href = child.properties.href as string;
+				if (current.length > 0 && mediaOf(current[0]!.node) !== mediaOf(child)) {
+					flush();
+				}
+				current.push({ node: child, parent, index, href });
+				continue;
+			}
+			if (current.length > 0 && isIgnorableBetweenLinks(child)) continue;
+			flush();
+		}
+		flush();
+	});
+
+	return groups;
+}
+
+/**
+ * Concatenate stylesheets in link order. A newline keeps a trailing comment
+ * or unfinished token in one file from swallowing the next file.
+ */
+export function joinCss(parts: readonly string[]): string {
+	return parts.filter((part) => part.length > 0).join('\n');
+}
+
 export function styleElementFromCss(css: string): Element {
 	return {
 		type: 'element',
