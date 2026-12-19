@@ -5,6 +5,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 import { gfmAlerts } from './plugins/gfm-alerts/src/index.ts';
+import { lazyImages } from './plugins/lazy-images/src/index.ts';
 
 // https://astro.build/config
 export default defineConfig({
@@ -13,6 +14,7 @@ export default defineConfig({
 	markdown: {
 		processor: satteri({
 			mdastPlugins: [gfmAlerts()],
+			hastPlugins: [lazyImages()],
 		}),
 	},
 	build: {
