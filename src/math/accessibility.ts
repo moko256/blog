@@ -1,5 +1,5 @@
 import { visit } from 'unist-util-visit';
-import type { Element, ElementContent, Root } from 'hast';
+import type { Element, Root } from 'hast';
 
 export interface MathHtmlFile {
 	data: Record<string, unknown>;
@@ -39,21 +39,12 @@ function stripDataAttributes(node: Element): void {
 	}
 }
 
-function titleElement(name: string): ElementContent {
-	return {
-		type: 'element',
-		tagName: 'title',
-		properties: {},
-		children: [{ type: 'text', value: name }],
-	};
-}
-
 /**
  * Speech and braille arrive as `data-semantic-*`. Screen readers read
  * `aria-label` and `aria-braillelabel`, and the SVG pass drops `data-*`,
- * so those values are copied onto each formula svg. `<title>` stays the
- * TeX source, separate from the spoken name. The selectable TeX text
- * carries the same source.
+ * so those values are copied onto each formula svg. MathJax may emit a
+ * `<title>`; drop it. The TeX source belongs on the outer span, and the
+ * selectable TeX text carries the same source.
  * Same shape as the HTML postprocess plugins: call it to get a transformer.
  */
 export function mathAccessibility() {
@@ -74,7 +65,6 @@ export function mathAccessibility() {
 			node.children = node.children.filter(
 				(child) => !(child.type === 'element' && child.tagName === 'title'),
 			);
-			if (tex) node.children.unshift(titleElement(tex));
 			if (!spoken) return;
 			node.properties.ariaLabel = spoken;
 			node.properties.ariaRoleDescription = ROLE_DESCRIPTION;

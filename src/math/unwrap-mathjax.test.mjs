@@ -64,6 +64,7 @@ test('keeps speech copied off the wrapper, then drops the wrapper', async () => 
 	assert.match(html, /aria-braillelabel="⠼⠁⠌⠆"/);
 	assert.match(html, /aria-roledescription="math"/);
 	assert.doesNotMatch(html, /data-semantic/);
+	assert.doesNotMatch(html, /<title[\s>]/);
 });
 
 test('leaves a formula that is already only an svg', async () => {

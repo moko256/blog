@@ -168,7 +168,7 @@ test('dateModified is the updated date and is omitted when the post has none', (
 test('prose images become ImageObject', () => {
 	const pageUrl = `${blogRoot}261213-1-pi-d/`;
 	const prose = proseJsonLd(
-		'<p>前文</p><img src="/blog/_astro/car.webp" alt="雪景色"><p>式<span class="math"><svg><title>r(t)</title><text class="math-source">r(t)</text></svg></span>です</p><script>secret()</script>',
+		'<p>前文</p><img src="/blog/_astro/car.webp" alt="雪景色"><p>式<span class="math" title="r(t)"><svg><text class="math-source">r(t)</text></svg></span>です</p><script>secret()</script>',
 		pageUrl,
 	);
 	assert.deepEqual(prose.images, [
