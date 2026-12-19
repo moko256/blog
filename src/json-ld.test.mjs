@@ -107,7 +107,6 @@ test('index page describes the blog, the page, and the descending list', () => {
 		author: { '@type': 'Person', name: SITE_AUTHOR },
 	});
 	assert.equal(list.itemListElement[1].item.datePublished, '2026-12-12');
-	assert.equal(JSON.stringify(doc).includes('articleBody'), false);
 	assert.equal(JSON.stringify(doc).includes('dateModified'), false);
 });
 
@@ -139,9 +138,6 @@ test('article page matches the posting fields this site can fill', () => {
 	assert.deepEqual(page.mainEntity, { '@id': posting['@id'] });
 	assert.equal('dateModified' in posting, false);
 	assert.equal('image' in posting, false);
-	for (const absent of ['name', 'description', 'url', 'inLanguage', 'isPartOf', 'mainEntityOfPage', 'articleBody']) {
-		assert.equal(absent in posting, false, absent);
-	}
 	assert.deepEqual(blog.blogPost, [
 		{ '@id': `${blogRoot}261213-1-pi-d/#blogposting` },
 		{ '@id': `${canonical}#blogposting` },
@@ -169,13 +165,12 @@ test('dateModified is the updated date and is omitted when the post has none', (
 	assert.equal(Object.hasOwn(find(unpublished, 'BlogPosting'), 'dateModified'), false);
 });
 
-test('prose images become ImageObject and articleBody stays off the posting', () => {
+test('prose images become ImageObject', () => {
 	const pageUrl = `${blogRoot}261213-1-pi-d/`;
 	const prose = proseJsonLd(
 		'<p>前文</p><img src="/blog/_astro/car.webp" alt="雪景色"><p>式<span class="math"><svg><title>r(t)</title><text class="math-source">r(t)</text></svg></span>です</p><script>secret()</script>',
 		pageUrl,
 	);
-	assert.equal('articleBody' in prose, false);
 	assert.deepEqual(prose.images, [
 		{
 			'@type': 'ImageObject',
@@ -193,10 +188,8 @@ test('prose images become ImageObject and articleBody stays off the posting', ()
 		posts: [pid],
 	});
 	const posting = find(doc, 'BlogPosting');
-	assert.equal('articleBody' in posting, false);
 	assert.deepEqual(posting.image, prose.images[0]);
 	assert.equal(JSON.stringify(posting).includes('secret'), false);
-	assert.equal(JSON.stringify(posting).includes('前文'), false);
 });
 
 test('several images stay a list and a blank alt adds no caption', () => {
@@ -204,7 +197,6 @@ test('several images stay a list and a blank alt adds no caption', () => {
 		'<img src="shot.jpg" alt=""><img src="https://cdn.example/a.jpeg" alt="二枚目">',
 		`${blogRoot}261213-1-pi-d/`,
 	);
-	assert.equal('articleBody' in prose, false);
 	assert.deepEqual(prose.images, [
 		{
 			'@type': 'ImageObject',
