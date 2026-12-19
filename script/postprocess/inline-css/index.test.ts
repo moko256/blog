@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'vitest';
@@ -25,6 +25,15 @@ async function runInline(html: string, files: Record<string, string>) {
 	await inlineCss({ dist, repoRoot: dist })(tree, file);
 	return { html: stringifyHtmlDocument(tree), tree, file, dist };
 }
+
+test('registers attribute-style merging before css link inlining', async () => {
+	const source = await readFile(new URL('../index.ts', import.meta.url), 'utf8');
+	const mergeAt = source.indexOf('\tmergeAttributeStyles,');
+	const inlineAt = source.indexOf('\t[inlineCss,');
+	assert.ok(mergeAt >= 0);
+	assert.ok(inlineAt >= 0);
+	assert.ok(mergeAt < inlineAt);
+});
 
 test('joins stylesheet text in the given order', () => {
 	assert.equal(joinCss(['.a{color:red}', '.b{color:blue}']), '.a{color:red}\n.b{color:blue}');
@@ -113,16 +122,24 @@ test('keeps a style between two links and does not merge across it', async () =>
 	);
 });
 
-test('lets the separate attribute-style plugin fold selectors after links become one style', async () => {
-	const { tree, file } = await runInline(
-		'<!doctype html><html><head><link rel="stylesheet" href="/blog/_astro/a.css"><link rel="stylesheet" href="/blog/_astro/b.css"></head><body><p class="item">x</p></body></html>',
-		{
-			'a.css': '.item{color:red}',
-			'b.css': '.item{margin:0}',
-		},
+test('runs attribute-style merging first, then merges same-hierarchy links', async () => {
+	const dist = await distWithCss({
+		'a.css': '.item{color:red}',
+		'b.css': '.item{margin:0}',
+	});
+	const tree = parseHtmlDocument(
+		'<!doctype html><html><head><style>.lead{color:green}.lead{padding:0}</style><link rel="stylesheet" href="/blog/_astro/a.css"><link rel="stylesheet" href="/blog/_astro/b.css"></head><body><p class="lead item">x</p></body></html>',
 	);
+	const file: HtmlFile = { path: path.join(dist, 'page.html'), cwd: dist, data: {} };
+
 	await mergeAttributeStyles()(tree, file);
+	assert.match(stringifyHtmlDocument(tree), /<style>\.lead\{color:green;padding:0\}<\/style>/);
+	assert.match(stringifyHtmlDocument(tree), /rel="stylesheet"/);
+
+	await inlineCss({ dist, repoRoot: dist })(tree, file);
 	const html = stringifyHtmlDocument(tree);
-	assert.match(html, /<style>\.item\{color:red;margin:0\}<\/style>/);
-	assert.equal(html.match(/<style>/g)?.length, 1);
+	assert.match(html, /<style>\.lead\{color:green;padding:0\}<\/style>/);
+	assert.match(html, /<style>\.item\{color:red\}\s*\.item\{margin:0\}<\/style>/);
+	assert.doesNotMatch(html, /rel="stylesheet"/);
+	assert.equal(html.match(/<style>/g)?.length, 2);
 });

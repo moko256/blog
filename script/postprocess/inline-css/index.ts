@@ -19,8 +19,8 @@ function cssPathForHref(href: string, dist: string): string {
  * merge order. Repeated `style` attributes are then folded into shared classes.
  * CSS files are removed in `finalize`, after every page has been processed.
  *
- * Attribute-style merging stays in `mergeAttributeStyles`, which runs after
- * this plugin so the written `<style>` is one hierarchy.
+ * Attribute-style merging stays in `mergeAttributeStyles`, which runs before
+ * this plugin.
  */
 export function inlineCss({ dist, repoRoot }: { dist: string; repoRoot: string }): HtmlPluginTransformer {
 	const usedCss = new Map<string, number>();

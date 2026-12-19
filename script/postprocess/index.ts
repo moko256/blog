@@ -19,8 +19,8 @@ const dist = path.resolve(repoRoot, process.argv[2] ?? 'dist');
  */
 const plugins: HtmlPluginEntry[] = [
 	optimizeMathjaxSvg,
-	[inlineCss, { dist, repoRoot }],
 	mergeAttributeStyles,
+	[inlineCss, { dist, repoRoot }],
 	shortenClassNames,
 ];
 
