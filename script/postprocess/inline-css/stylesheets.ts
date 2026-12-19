@@ -98,3 +98,17 @@ export function styleElementFromCss(css: string): Element {
 		children: css ? [{ type: 'text', value: css }] : [],
 	};
 }
+
+/**
+ * Replace a same-hierarchy run of stylesheet `<link>` tags with one `<style>`
+ * that holds `css` as given. This only inserts the CSS.
+ */
+export function inlineStylesheetGroup(group: readonly StylesheetLink[], css: string): void {
+	const first = group[0];
+	if (!first) return;
+	(first.parent.children as Element[])[first.index] = styleElementFromCss(css);
+	for (let i = group.length - 1; i >= 1; i -= 1) {
+		const extra = group[i]!;
+		extra.parent.children.splice(extra.index, 1);
+	}
+}

@@ -1,12 +1,11 @@
 import { access, readFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { PurgeCSS } from 'purgecss';
-import type { Element } from 'hast';
 import { formatChange } from '../format-change.ts';
 import { stringifyHtmlDocument } from '../html.ts';
 import type { HtmlPluginTransformer } from '../plugins.ts';
+import { purgeCss } from './purge.ts';
 import { purgeInlineStyleAttributes } from './purge-style-attributes.ts';
-import { joinCss, styleElementFromCss, stylesheetLinkGroupsIn, stylesheetLinksIn } from './stylesheets.ts';
+import { inlineStylesheetGroup, joinCss, stylesheetLinkGroupsIn, stylesheetLinksIn } from './stylesheets.ts';
 
 function cssPathForHref(href: string, dist: string): string {
 	const filename = path.basename(new URL(href, 'https://local.invalid').pathname);
@@ -15,9 +14,10 @@ function cssPathForHref(href: string, dist: string): string {
 
 /**
  * Merge stylesheet `<link>` tags that share a hierarchy into one CSS string,
- * purge that CSS, then write it back as a single `<style>`. Link order is the
- * merge order. Repeated `style` attributes are then folded into shared classes.
- * CSS files are removed in `finalize`, after every page has been processed.
+ * pass that CSS to PurgeCSS, then inline the result as a single `<style>`.
+ * Inlining only inserts the CSS. Link order is the merge order. Repeated
+ * `style` attributes are then folded into shared classes. CSS files are
+ * removed in `finalize`, after every page has been processed.
  *
  * Attribute-style merging stays in `mergeAttributeStyles`, which runs before
  * this plugin.
@@ -64,25 +64,14 @@ export function inlineCss({ dist, repoRoot }: { dist: string; repoRoot: string }
 			}
 
 			const css = joinCss(parts);
-			const [result] = await new PurgeCSS().purge({
-				content: [{ raw: purgeContent, extension: 'html' }],
-				css: [{ raw: css }],
-				rejected: true,
-			});
-			const purged = result!.css ?? '';
-			const cssAfter = Buffer.byteLength(purged);
+			const purged = await purgeCss(css, purgeContent);
+			const cssAfter = Buffer.byteLength(purged.css);
 			inlinedBytes += cssAfter;
 
-			const first = group[0]!;
-			(first.parent.children as Element[])[first.index] = styleElementFromCss(purged);
-			for (let i = group.length - 1; i >= 1; i -= 1) {
-				const extra = group[i]!;
-				extra.parent.children.splice(extra.index, 1);
-			}
+			inlineStylesheetGroup(group, purged.css);
 
-			const rejected = result!.rejected?.length ?? 0;
 			console.log(
-				`${relativeHtml}  ${names.join('+')}  ${formatChange(cssBefore, cssAfter)}  rejected ${rejected}`,
+				`${relativeHtml}  ${names.join('+')}  ${formatChange(cssBefore, cssAfter)}  rejected ${purged.rejected}`,
 			);
 		}
 

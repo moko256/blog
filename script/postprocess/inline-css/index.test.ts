@@ -2,12 +2,39 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { PurgeCSS, type UserDefinedOptions } from 'purgecss';
 import { test } from 'vitest';
 import type { HtmlFile } from '../plugins.ts';
 import { parseHtmlDocument, stringifyHtmlDocument } from '../html.ts';
 import { mergeAttributeStyles } from '../merge-attribute-styles/index.ts';
 import { inlineCss } from './index.ts';
-import { joinCss, stylesheetLinkGroupsIn } from './stylesheets.ts';
+import { inlineStylesheetGroup, joinCss, stylesheetLinkGroupsIn } from './stylesheets.ts';
+
+function rawCssFromPurgeOptions(options: UserDefinedOptions | string | undefined): string[] {
+	if (!options || typeof options === 'string' || !options.css) return [];
+	const received: string[] = [];
+	for (const item of options.css) {
+		if (typeof item === 'string') received.push(item);
+		else if (item && typeof item === 'object' && 'raw' in item && typeof item.raw === 'string') {
+			received.push(item.raw);
+		}
+	}
+	return received;
+}
+
+async function withPurgeCssCalls<T>(run: () => Promise<T>): Promise<{ result: T; css: string[] }> {
+	const css: string[] = [];
+	const original = PurgeCSS.prototype.purge;
+	PurgeCSS.prototype.purge = async function (userOptions) {
+		css.push(...rawCssFromPurgeOptions(userOptions));
+		return original.call(this, userOptions);
+	};
+	try {
+		return { result: await run(), css };
+	} finally {
+		PurgeCSS.prototype.purge = original;
+	}
+}
 
 async function distWithCss(files: Record<string, string>) {
 	const dist = await mkdtemp(path.join(tmpdir(), 'inline-css-'));
@@ -142,4 +169,34 @@ test('runs attribute-style merging first, then merges same-hierarchy links', asy
 	assert.match(html, /<style>\.item\{color:red\}\s*\.item\{margin:0\}<\/style>/);
 	assert.doesNotMatch(html, /rel="stylesheet"/);
 	assert.equal(html.match(/<style>/g)?.length, 2);
+});
+
+test('passes the merged same-hierarchy css to PurgeCSS as one stylesheet', async () => {
+	const first = '.used{color:red}.gone{color:black}';
+	const second = '.keep{margin:0}.gone{padding:0}';
+	const { css } = await withPurgeCssCalls(() =>
+		runInline(
+			'<!doctype html><html><head><link rel="stylesheet" href="/blog/_astro/a.css"><link rel="stylesheet" href="/blog/_astro/b.css"></head><body><p class="used keep">x</p></body></html>',
+			{ 'a.css': first, 'b.css': second },
+		),
+	);
+	assert.deepEqual(css, [joinCss([first, second])]);
+});
+
+test('inlines css as given and does not run PurgeCSS', async () => {
+	const tree = parseHtmlDocument(
+		'<!doctype html><html><head><link rel="stylesheet" href="/blog/_astro/a.css"><link rel="stylesheet" href="/blog/_astro/b.css"></head><body><p class="used">x</p></body></html>',
+	);
+	const groups = stylesheetLinkGroupsIn(tree);
+	const css = '.used{color:red}.gone{color:black}\n.keep{margin:0}';
+	const { css: purgeCalls } = await withPurgeCssCalls(async () => {
+		inlineStylesheetGroup(groups[0]!, css);
+	});
+	const html = stringifyHtmlDocument(tree);
+	assert.deepEqual(purgeCalls, []);
+	assert.equal(html.match(/<style>/g)?.length, 1);
+	assert.doesNotMatch(html, /rel="stylesheet"/);
+	assert.match(html, /\.used\{color:red\}/);
+	assert.match(html, /\.gone\{color:black\}/);
+	assert.match(html, /\.keep\{margin:0\}/);
 });
