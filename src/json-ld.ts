@@ -1,6 +1,7 @@
 import rehypeParse from 'rehype-parse';
 import { unified } from 'unified';
 import type { Element, ElementContent, Root } from 'hast';
+import type { Graph } from 'schema-dts';
 import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_LANG, SITE_TITLE } from './consts';
 
 /**
@@ -43,10 +44,7 @@ export interface JsonLdImage {
 	encodingFormat?: string;
 }
 
-export interface JsonLdDocument {
-	'@context': 'https://schema.org';
-	'@graph': object[];
-}
+export type JsonLdDocument = Graph;
 
 interface IdRef {
 	'@id': string;
@@ -57,9 +55,13 @@ interface PersonNode {
 	name: string;
 }
 
-/** Same calendar day as `<time datetime>` in FormattedDate.astro. */
-function isoDate(date: Date): string {
-	return date.toISOString().slice(0, 10);
+/**
+ * ISO 8601 datetime with a timezone. Frontmatter stores a calendar day;
+ * `z.coerce.date()` keeps that instant, and `toISOString()` writes it as
+ * `YYYY-MM-DDTHH:mm:ss.sssZ`.
+ */
+function isoDateTime(date: Date): string {
+	return date.toISOString();
 }
 
 export function comparePostsByDateDesc(a: { pubDate: Date }, b: { pubDate: Date }): number {
@@ -127,7 +129,7 @@ function shortPosting(blogRoot: string, post: JsonLdPost) {
 		url,
 		name: post.title,
 		description: post.description,
-		datePublished: isoDate(post.pubDate),
+		datePublished: isoDateTime(post.pubDate),
 		author: authorNode(),
 	};
 }
@@ -141,8 +143,8 @@ function fullPosting(post: JsonLdPost, url: string) {
 		'@type': 'BlogPosting' as const,
 		'@id': nodeId(url, POSTING_FRAGMENT),
 		headline: post.title,
-		datePublished: isoDate(post.pubDate),
-		...(post.updatedDate ? { dateModified: isoDate(post.updatedDate) } : {}),
+		datePublished: isoDateTime(post.pubDate),
+		...(post.updatedDate ? { dateModified: isoDateTime(post.updatedDate) } : {}),
 		author: authorNode(),
 		...(post.images?.length ? { image: imageValue(post.images) } : {}),
 	};
@@ -213,19 +215,6 @@ export function postJsonLd(input: {
 			website,
 		],
 	};
-}
-
-const JSON_LD_ESCAPE: Record<string, string> = {
-	'&': '\\u0026',
-	'<': '\\u003c',
-	'>': '\\u003e',
-	'\u2028': '\\u2028',
-	'\u2029': '\\u2029',
-};
-
-/** JSON text safe to place inside `<script type="application/ld+json">`. */
-export function serializeJsonLd(data: JsonLdDocument): string {
-	return JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, (char) => JSON_LD_ESCAPE[char]);
 }
 
 function propertyString(node: Element, key: string): string | undefined {
