@@ -57,9 +57,15 @@ test('registers attribute-style merging before css link inlining', async () => {
 	const source = await readFile(new URL('../index.ts', import.meta.url), 'utf8');
 	const mergeAt = source.indexOf('\tmergeAttributeStyles,');
 	const inlineAt = source.indexOf('\t[inlineCss,');
+	const variablesAt = source.indexOf('\tshortenCssVariables,');
+	const namesAt = source.indexOf('\tshortenClassNames,');
 	assert.ok(mergeAt >= 0);
 	assert.ok(inlineAt >= 0);
+	assert.ok(variablesAt >= 0);
+	assert.ok(namesAt >= 0);
 	assert.ok(mergeAt < inlineAt);
+	assert.ok(inlineAt < variablesAt);
+	assert.ok(variablesAt < namesAt);
 });
 
 test('joins stylesheet text in the given order', () => {

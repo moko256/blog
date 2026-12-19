@@ -8,6 +8,7 @@ import { mergeAttributeStyles } from './merge-attribute-styles/index.ts';
 import { optimizeMathjaxSvg } from './optimize-mathjax-svg/index.ts';
 import { applyPlugins, finalizePlugins, instantiatePlugins, type HtmlFile, type HtmlPluginEntry } from './plugins.ts';
 import { shortenClassNames } from './shorten-class-names/index.ts';
+import { shortenCssVariables } from './shorten-css-variables/index.ts';
 
 // script/postprocess/index.ts sits two directories below the repository root.
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -21,6 +22,7 @@ const plugins: HtmlPluginEntry[] = [
 	optimizeMathjaxSvg,
 	mergeAttributeStyles,
 	[inlineCss, { dist, repoRoot }],
+	shortenCssVariables,
 	shortenClassNames,
 ];
 
