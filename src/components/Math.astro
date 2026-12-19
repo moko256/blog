@@ -37,7 +37,6 @@ const svg = await renderTex(source, display);
 	.math :global(svg) {
 		max-inline-size: none;
 		overflow: clip;
-		user-select: text;
 	}
 
 	/* The source sits in a text node so it can be selected. The fill stays
@@ -45,7 +44,6 @@ const svg = await renderTex(source, display);
 	.math :global(.math-source) {
 		fill: rgba(0, 0, 0, 0);
 		white-space: pre;
-		user-select: text;
 	}
 </style>
 
