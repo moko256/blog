@@ -13,6 +13,15 @@ export default defineConfig({
 	markdown: {
 		processor: satteri({
 			mdastPlugins: [gfmAlerts()],
+			features: {
+				gfm: {
+					footnotes: {
+						backContent: '↩',
+						backLabel: '参照{reference}に戻る',
+						label: '脚注',
+					},
+				},
+			},
 		}),
 	},
 	build: {
