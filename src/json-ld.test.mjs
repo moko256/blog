@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_LANG, SITE_TITLE } from './consts.ts';
-import { indexJsonLd, postJsonLd, proseJsonLd, serializeJsonLd } from './json-ld.ts';
+import { indexJsonLd, postJsonLd, proseJsonLd } from './json-ld.ts';
 
 const blogRoot = 'https://moko256.github.io/blog/';
 const init = {
@@ -103,10 +103,10 @@ test('index page describes the blog, the page, and the descending list', () => {
 		url: `${blogRoot}261213-1-pi-d/`,
 		name: pid.title,
 		description: pid.description,
-		datePublished: '2026-12-13',
+		datePublished: '2026-12-13T00:00:00.000Z',
 		author: { '@type': 'Person', name: SITE_AUTHOR },
 	});
-	assert.equal(list.itemListElement[1].item.datePublished, '2026-12-12');
+	assert.equal(list.itemListElement[1].item.datePublished, '2026-12-12T00:00:00.000Z');
 	assert.equal(JSON.stringify(doc).includes('dateModified'), false);
 });
 
@@ -127,7 +127,7 @@ test('article page matches the posting fields this site can fill', () => {
 		'@type': 'BlogPosting',
 		'@id': `${canonical}#blogposting`,
 		headline: init.title,
-		datePublished: '2026-12-12',
+		datePublished: '2026-12-12T00:00:00.000Z',
 		author: { '@type': 'Person', name: 'moko256' },
 	});
 	assert.equal(page['@id'], canonical);
@@ -153,7 +153,7 @@ test('dateModified is the updated date and is omitted when the post has none', (
 		post: updated,
 		posts: [updated],
 	});
-	assert.equal(find(doc, 'BlogPosting').dateModified, '2026-12-15');
+	assert.equal(find(doc, 'BlogPosting').dateModified, '2026-12-15T00:00:00.000Z');
 
 	const unpublished = postJsonLd({
 		blogRoot,
@@ -227,18 +227,46 @@ test('several images stay a list and a blank alt adds no caption', () => {
 	assert.equal(devImage.images[0].caption, '雪');
 });
 
-test('serializes json-ld without raw characters that would break the script', () => {
-	const doc = postJsonLd({
+const ISO_DATETIME_WITH_TIMEZONE =
+	/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}(?:Z|[+-]\d{2}:\d{2})$/;
+
+test('datePublished and dateModified are ISO 8601 datetimes with a timezone', () => {
+	const updated = { ...init, updatedDate: new Date('2026-12-15T00:00:00.000Z') };
+	const article = postJsonLd({
 		blogRoot,
 		canonical: `${blogRoot}${init.id}/`,
 		pageTitle: init.title,
-		post: { ...init, title: 'a </script> & <b>' },
-		posts: [init],
+		post: updated,
+		posts: [updated, pid],
 	});
-	const json = serializeJsonLd(doc);
-	assert.equal(json.includes('<'), false);
-	assert.equal(json.includes('>'), false);
-	assert.equal(json.includes('&'), false);
-	assert.equal(JSON.parse(json)['@graph'][0].headline, 'a </script> & <b>');
-	assert.match(json, /\\u003c/);
+	const posting = find(article, 'BlogPosting');
+	assert.match(posting.datePublished, ISO_DATETIME_WITH_TIMEZONE);
+	assert.match(posting.dateModified, ISO_DATETIME_WITH_TIMEZONE);
+	assert.equal(posting.datePublished, updated.pubDate.toISOString());
+	assert.equal(posting.dateModified, updated.updatedDate.toISOString());
+
+	const index = indexJsonLd({ blogRoot, canonical: blogRoot, posts: [init, pid] });
+	for (const item of find(index, 'ItemList').itemListElement) {
+		assert.match(item.item.datePublished, ISO_DATETIME_WITH_TIMEZONE);
+	}
+});
+
+test('article posting keeps only the trimmed fields', () => {
+	const prose = proseJsonLd('<img src="/blog/_astro/car.webp" alt="雪景色">', `${blogRoot}261213-1-pi-d/`);
+	const doc = postJsonLd({
+		blogRoot,
+		canonical: `${blogRoot}261213-1-pi-d/`,
+		pageTitle: pid.title,
+		post: { ...pid, updatedDate: new Date('2026-12-15T00:00:00.000Z'), ...prose },
+		posts: [pid],
+	});
+	assert.deepEqual(Object.keys(find(doc, 'BlogPosting')).sort(), [
+		'@id',
+		'@type',
+		'author',
+		'dateModified',
+		'datePublished',
+		'headline',
+		'image',
+	]);
 });

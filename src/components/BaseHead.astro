@@ -3,8 +3,9 @@
 // all pages through the use of the <BaseHead /> component.
 import '../styles/global.css';
 import type { ImageMetadata } from 'astro';
+import { Schema } from 'astro-seo-schema';
 import { SITE_TITLE } from '../consts';
-import { serializeJsonLd, type JsonLdDocument } from '../json-ld';
+import type { JsonLdDocument } from '../json-ld';
 import { absoluteUrl, withBase } from '../paths';
 
 interface Props {
@@ -57,8 +58,4 @@ const { title, description, markdownHref, jsonLd } = Astro.props;
 {/* Twitter */}
 <meta name="twitter:card" content="summary_large_image" />
 
-{
-	jsonLd && (
-		<script is:inline type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />
-	)
-}
+{jsonLd && <Schema item={jsonLd} />}
