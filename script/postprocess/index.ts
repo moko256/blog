@@ -7,6 +7,7 @@ import { inlineCss } from './inline-css/index.ts';
 import { mergeAttributeStyles } from './merge-attribute-styles/index.ts';
 import { optimizeMathjaxSvg } from './optimize-mathjax-svg/index.ts';
 import { applyPlugins, finalizePlugins, instantiatePlugins, type HtmlFile, type HtmlPluginEntry } from './plugins.ts';
+import { optimizeShikiSpans } from './optimize-shiki-spans/index.ts';
 import { shortenClassNames } from './shorten-class-names/index.ts';
 import { shortenCssVariables } from './shorten-css-variables/index.ts';
 
@@ -24,6 +25,7 @@ const plugins: HtmlPluginEntry[] = [
 	[inlineCss, { dist, repoRoot }],
 	shortenCssVariables,
 	shortenClassNames,
+	optimizeShikiSpans,
 ];
 
 async function htmlFilesUnder(dir: string): Promise<string[]> {
