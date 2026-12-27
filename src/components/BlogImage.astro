@@ -1,0 +1,51 @@
+---
+import { isESMImportedImage, resolveSrc } from "astro/assets/utils";
+import {
+    Image,
+    type LocalImageProps,
+    type RemoteImageProps,
+} from "astro:assets";
+import sharp from "sharp";
+
+type Props = LocalImageProps | RemoteImageProps;
+const props = Astro.props;
+
+let burredImageBase64: string | undefined = undefined;
+if (import.meta.env.PROD) {
+    const resolvedSrc = await resolveSrc(props.src);
+
+    if (isESMImportedImage(resolvedSrc)) {
+        const actualPath = (resolvedSrc as any as { fsPath: string }).fsPath;
+        console.log(actualPath);
+        const burredImageBuf = await sharp(actualPath, {
+            animated: false,
+        })
+            .flatten({ background: "#FFFFFF" })
+            .resize({ width: 3, height: 3, fit: "fill" })
+            .webp({
+                quality: 25,
+                effort: 6,
+                minSize: true,
+            })
+            .toBuffer();
+        burredImageBase64 = `data:image/webp \\3b base64,${burredImageBuf.toString("base64")}`;
+    }
+}
+---
+
+<style>
+    .blur-image {
+        background-repeat: no-repeat;
+        background-size: 100% 100%;
+    }
+</style>
+
+<Image
+    {...props}
+    class={burredImageBase64 && "blur-image"}
+    style={
+        burredImageBase64 && `background-image: url(\"${burredImageBase64}"\);`
+    }
+>
+    <slot />
+</Image>
