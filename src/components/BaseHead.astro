@@ -52,6 +52,7 @@ const { title, description, ogType, markdownHref, jsonLd } = Astro.props;
 
 {/* Open Graph / Facebook */}
 <meta property="og:type" content={ogType} />
+<meta property="og:locale" content="ja_JP" />
 <meta property="og:url" content={Astro.url} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
