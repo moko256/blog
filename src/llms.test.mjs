@@ -107,5 +107,5 @@ test('published posts keep their body and lift frontmatter', () => {
 	assert.equal(pid.includes('import '), false);
 	assert.match(pid, /<Shout>/);
 	assert.match(pid, /<Math/);
-	assert.match(pid, /<Image /);
+	assert.match(pid, /<BlogImage /);
 });
