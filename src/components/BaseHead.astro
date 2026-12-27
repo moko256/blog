@@ -4,7 +4,7 @@
 import '../styles/global.css';
 import type { ImageMetadata } from 'astro';
 import { Schema } from 'astro-seo-schema';
-import { SITE_TITLE, X_USERNAME } from '../consts';
+import { SITE_TITLE, SITE_AUTHOR_X_USERNAME } from '../consts';
 import type { JsonLdDocument } from '../json-ld';
 import { absoluteUrl, withBase } from '../paths';
 
@@ -57,6 +57,6 @@ const { title, description, ogType, markdownHref, jsonLd } = Astro.props;
 <meta property="og:url" content={Astro.url} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-<meta name="twitter:site" content={X_USERNAME} />
+<meta name="twitter:site" content={SITE_AUTHOR_X_USERNAME} />
 
 {jsonLd && <Schema item={jsonLd} />}
