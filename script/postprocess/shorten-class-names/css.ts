@@ -67,6 +67,126 @@ function isGroupingAtRule(prelude: string): boolean {
 	);
 }
 
+type CssSliceKind = 'selector' | 'decl' | 'url';
+
+/**
+ * Walk CSS the same way rename does: comments, strings, and `url()` stay
+ * separate from selector and declaration slices. Id hashes in `url()` are
+ * references; `#abc` inside a declaration is a color.
+ */
+function walkCss(css: string, onSlice: (kind: CssSliceKind, slice: string) => string): string {
+	let out = '';
+	let codeStart = 0;
+	let boundary = 0;
+	let i = 0;
+	const stack: Array<'selector' | 'decl'> = [];
+	const inSelector = () => stack.length === 0 || stack.at(-1) === 'selector';
+	const flush = (end: number) => {
+		if (end > codeStart) {
+			const slice = css.slice(codeStart, end);
+			out += onSlice(inSelector() ? 'selector' : 'decl', slice);
+		}
+		codeStart = end;
+	};
+
+	while (i < css.length) {
+		const ch = css[i];
+		if (ch === '/' && css[i + 1] === '*') {
+			flush(i);
+			const end = css.indexOf('*/', i + 2);
+			i = end === -1 ? css.length : end + 2;
+			out += css.slice(codeStart, i);
+			codeStart = i;
+			continue;
+		}
+		if (ch === '"' || ch === "'") {
+			flush(i);
+			i = endOfString(css, i);
+			out += css.slice(codeStart, i);
+			codeStart = i;
+			continue;
+		}
+		if ((ch === 'u' || ch === 'U') && /^url\s*\(/i.test(css.slice(i, i + 8))) {
+			const previous = i === 0 ? '' : css[i - 1];
+			if (previous === '' || /[^A-Za-z0-9_-]/.test(previous)) {
+				flush(i);
+				i = endOfUrl(css, i);
+				out += onSlice('url', css.slice(codeStart, i));
+				codeStart = i;
+				continue;
+			}
+		}
+		if (ch === '{') {
+			flush(i);
+			stack.push(isGroupingAtRule(css.slice(boundary, i)) ? 'selector' : 'decl');
+			out += '{';
+			i += 1;
+			codeStart = i;
+			boundary = i;
+			continue;
+		}
+		if (ch === '}') {
+			flush(i);
+			stack.pop();
+			out += '}';
+			i += 1;
+			codeStart = i;
+			boundary = i;
+			continue;
+		}
+		i += 1;
+	}
+	flush(css.length);
+	return out;
+}
+
+function scanScopeMatches(
+	pattern: RegExp,
+	code: string,
+	found: { classes: Set<string>; ids: Set<string>; attrs: Set<string> },
+): void {
+	pattern.lastIndex = 0;
+	for (const match of code.matchAll(pattern)) {
+		const groups = match.groups;
+		if (groups?.class) found.classes.add(groups.class);
+		if (groups?.id) found.ids.add(groups.id);
+		if (groups?.attr) found.attrs.add(groups.attr);
+	}
+}
+
+/**
+ * Names that page CSS actually selects. Strings, comments, and declaration
+ * colors do not count. `#id` inside `url()` does count as an id use.
+ */
+export function collectCssScopes(
+	css: string,
+	classNames: string[],
+	idNames: string[],
+	attrNames: string[],
+): { classes: Set<string>; ids: Set<string>; attrs: Set<string> } {
+	const found = {
+		classes: new Set<string>(),
+		ids: new Set<string>(),
+		attrs: new Set<string>(),
+	};
+	const selectorPattern = scopePattern(classNames, idNames, attrNames, true);
+	const declarationPattern = scopePattern(classNames, idNames, attrNames, false);
+	const hashPattern = idHashPattern(idNames);
+
+	walkCss(css, (kind, slice) => {
+		if (kind === 'url') {
+			if (hashPattern) {
+				hashPattern.lastIndex = 0;
+				for (const match of slice.matchAll(hashPattern)) found.ids.add(match[1] as string);
+			}
+			return slice;
+		}
+		scanScopeMatches(kind === 'selector' ? selectorPattern : declarationPattern, slice, found);
+		return slice;
+	});
+	return found;
+}
+
 /**
  * Replace scope names in one pass. Strings and comments stay put. `url()` is
  * not scanned for classes, but `#id` inside it is a reference and is renamed.
@@ -102,67 +222,8 @@ export function renameCssScopes(
 		return code.replace(hashPattern, (_match, name: string) => `#${shortByOriginal.get(name)}`);
 	};
 
-	let out = '';
-	let codeStart = 0;
-	let boundary = 0;
-	let i = 0;
-	const stack: Array<'selector' | 'decl'> = [];
-	const inSelector = () => stack.length === 0 || stack.at(-1) === 'selector';
-	const flush = (end: number) => {
-		if (end > codeStart) {
-			const slice = css.slice(codeStart, end);
-			out += rewrite(inSelector() ? selectorPattern : declarationPattern, slice);
-		}
-		codeStart = end;
-	};
-
-	while (i < css.length) {
-		const ch = css[i];
-		if (ch === '/' && css[i + 1] === '*') {
-			flush(i);
-			const end = css.indexOf('*/', i + 2);
-			i = end === -1 ? css.length : end + 2;
-			out += css.slice(codeStart, i);
-			codeStart = i;
-			continue;
-		}
-		if (ch === '"' || ch === "'") {
-			flush(i);
-			i = endOfString(css, i);
-			out += css.slice(codeStart, i);
-			codeStart = i;
-			continue;
-		}
-		if ((ch === 'u' || ch === 'U') && /^url\s*\(/i.test(css.slice(i, i + 8))) {
-			const previous = i === 0 ? '' : css[i - 1];
-			if (previous === '' || /[^A-Za-z0-9_-]/.test(previous)) {
-				flush(i);
-				i = endOfUrl(css, i);
-				out += rewriteHashes(css.slice(codeStart, i));
-				codeStart = i;
-				continue;
-			}
-		}
-		if (ch === '{') {
-			flush(i);
-			stack.push(isGroupingAtRule(css.slice(boundary, i)) ? 'selector' : 'decl');
-			out += '{';
-			i += 1;
-			codeStart = i;
-			boundary = i;
-			continue;
-		}
-		if (ch === '}') {
-			flush(i);
-			stack.pop();
-			out += '}';
-			i += 1;
-			codeStart = i;
-			boundary = i;
-			continue;
-		}
-		i += 1;
-	}
-	flush(css.length);
-	return out;
+	return walkCss(css, (kind, slice) => {
+		if (kind === 'url') return rewriteHashes(slice);
+		return rewrite(kind === 'selector' ? selectorPattern : declarationPattern, slice);
+	});
 }

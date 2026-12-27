@@ -63,11 +63,12 @@ test('stops on an event handler or a javascript url before writing names back', 
 
 test('keeps shortening when the only script is a json data block', () => {
 	const { html, changed } = run(
-		'<!doctype html><html><head><script type="application/ld+json">{"@type":"Article"}</script></head><body><p class="prose">x</p></body></html>',
+		'<!doctype html><html><head><script type="application/ld+json">{"@type":"Article"}</script><style>.prose{color:red}</style></head><body><p class="prose">x</p></body></html>',
 	);
 	assert.equal(changed, true);
 	assert.match(html, /<p class="a">x<\/p>/);
 	assert.match(html, /application\/ld\+json/);
+	assert.match(html, /\.a\{color:red\}/);
 });
 
 test('reads id, then class, then astro attributes and writes them back in place', () => {
@@ -84,9 +85,10 @@ test('reuses a name across elements and keeps a digit-leading astro attribute', 
 	const { html } = run(
 		'<!doctype html><html><head><style>.title[data-astro-cid-5abc]{color:red}#sub{color:blue}</style></head><body><h1 id="heading" class="title"></h1><p class="title" id="sub" data-astro-cid-5abc></p></body></html>',
 	);
-	assert.match(html, /<h1 id="a" class="b">/);
-	assert.match(html, /<p class="b" id="c" d="">/);
-	assert.match(html, /\.b\[d\]\{color:red\}#c\{color:blue\}/);
+	assert.match(html, /<h1 class="a">/);
+	assert.doesNotMatch(html, /id="heading"|id="a"/);
+	assert.match(html, /<p class="a" id="b" c="">/);
+	assert.match(html, /\.a\[c\]\{color:red\}#b\{color:blue\}/);
 });
 
 test('gives one short name when the same token is both an id and a class', () => {
@@ -130,7 +132,8 @@ test('stops on the first walk and leaves ids and astro attributes unchanged', ()
 test('assigns document ids with the same short names, skipping reserved words', () => {
 	const count = 130;
 	const body = Array.from({ length: count }, (_, index) => `<i id="n${index}"></i>`).join('');
-	const { html } = run(`<!doctype html><html><body>${body}</body></html>`);
+	const css = Array.from({ length: count }, (_, index) => `#n${index}{color:red}`).join('');
+	const { html } = run(`<!doctype html><html><head><style>${css}</style></head><body>${body}</body></html>`);
 	const shorts = [...html.matchAll(/<i id="([^"]*)">/g)].map((match) => match[1]);
 	assert.deepEqual(
 		shorts,
@@ -146,4 +149,66 @@ test('assigns document ids with the same short names, skipping reserved words', 
 	for (const word of ['do', 'id', 'if', 'in', 'is', 'or', 'to', 'all', 'alt', 'and', 'any']) {
 		assert.equal(names.includes(word), false, word);
 	}
+});
+
+test('removes classes and astro attributes that page css does not select', () => {
+	const { html, changed } = run(
+		'<!doctype html><html><head><style>.keep[data-astro-cid-used]{color:red}</style></head><body><p class="keep drop" data-astro-cid-used data-astro-cid-gone title="stay" data-language="lua">x</p></body></html>',
+	);
+	assert.equal(changed, true);
+	assert.match(html, /<p class="a" b="" title="stay" data-language="lua">x<\/p>/);
+	assert.match(html, /\.a\[b\]\{color:red\}/);
+	assert.doesNotMatch(html, /drop|gone|data-astro-cid/);
+});
+
+test('keeps a class after the short-name mapping when css still selects it', () => {
+	const { html } = run(
+		'<!doctype html><html><head><style>.prose{color:red}</style></head><body><p class="prose unused">x</p></body></html>',
+	);
+	assert.match(html, /<p class="a">x<\/p>/);
+	assert.match(html, /\.a\{color:red\}/);
+	assert.doesNotMatch(html, /prose|unused/);
+});
+
+test('does not treat a class in a css comment or string as used', () => {
+	const { html } = run(
+		'<!doctype html><html><head><style>/* .ghost */ .keep{content:".ghost"}</style></head><body><p class="keep ghost">x</p></body></html>',
+	);
+	assert.match(html, /<p class="a">x<\/p>/);
+	assert.match(html, /\/\* \.ghost \*\/ \.a\{content:"\.ghost"\}/);
+	assert.doesNotMatch(html, /class="[^"]*ghost/);
+});
+
+test('removes an id that css and html do not use, and keeps a referenced id', () => {
+	const { html } = run(
+		'<!doctype html><html><head><style>.keep{color:red}</style></head><body><h2 id="heading" class="keep">Title</h2><a href="#note">go</a><p id="note">n</p><p id="orphan">o</p></body></html>',
+	);
+	assert.match(html, /<h2 class="a">Title<\/h2>/);
+	assert.match(html, /<a href="#b">go<\/a>/);
+	assert.match(html, /<p id="b">n<\/p>/);
+	assert.match(html, /<p>o<\/p>/);
+	assert.doesNotMatch(html, /heading|orphan|id="heading"/);
+});
+
+test('keeps an id that css selects or that a label points at', () => {
+	const styled = run(
+		'<!doctype html><html><head><style>#main{color:red}</style></head><body><div id="main"></div></body></html>',
+	);
+	assert.match(styled.html, /<div id="a">/);
+	assert.match(styled.html, /#a\{color:red\}/);
+
+	const labeled = run(
+		'<!doctype html><label for="main"><input id="main"></label>',
+	);
+	assert.match(labeled.html, /<label for="a">/);
+	assert.match(labeled.html, /<input id="a">/);
+});
+
+test('leaves unused classes in place when javascript stops the rename pass', () => {
+	const source =
+		'<!doctype html><html><head><style>.keep{color:red}</style></head><body><p class="keep unused">x</p><script>var x = 1</script></body></html>';
+	const { html, changed } = run(source);
+	assert.equal(changed, undefined);
+	assert.match(html, /class="keep unused"/);
+	assert.match(html, /\.keep\{color:red\}/);
 });
