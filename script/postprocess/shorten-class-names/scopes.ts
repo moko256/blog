@@ -42,6 +42,26 @@ function classNamesOf(node: Element): string[] {
 }
 
 /**
+ * hast stores id-list attributes as arrays (`htmlFor`, `ariaLabelledBy`, …).
+ * A string value that equals an id is also treated as a reference.
+ */
+const ID_LIST_PROPERTIES = new Set([
+	'htmlFor',
+	'ariaActiveDescendant',
+	'ariaControls',
+	'ariaDescribedBy',
+	'ariaDetails',
+	'ariaErrorMessage',
+	'ariaFlowTo',
+	'ariaLabelledBy',
+	'ariaOwns',
+	'headers',
+	'itemRef',
+	'form',
+	'list',
+]);
+
+/**
  * `data-astro-cid-*` is the attribute that scopes a style. hast stores it in
  * camel case (`dataAstroCidAb12`, or `dataAstroCid-5abc` when the suffix
  * starts with a digit).
@@ -88,11 +108,58 @@ function renameHashReferences(value: string, hashPattern: RegExp | null, shortBy
 	});
 }
 
+function noteHashReferences(
+	value: string,
+	hashPattern: RegExp | null,
+	referenced: Set<string>,
+): void {
+	if (!hashPattern || !value.includes('#')) return;
+	hashPattern.lastIndex = 0;
+	value.replace(hashPattern, (match, name: string, offset: number, source: string) => {
+		const previous = offset === 0 ? '' : source[offset - 1];
+		if (previous !== ':') referenced.add(name);
+		return match;
+	});
+}
+
+/**
+ * Ids that HTML still points at: fragment links, SVG `use`, label `for`, and
+ * aria id lists. Those ids stay even when CSS does not select them.
+ */
+export function readIdReferences(
+	node: Element,
+	idNames: Set<string>,
+	referenced: Set<string>,
+	hashPattern: RegExp | null,
+): void {
+	const properties = node.properties;
+	if (!properties) return;
+	for (const [key, value] of Object.entries(properties)) {
+		if (key === 'id') continue;
+		if (Array.isArray(value)) {
+			for (const item of value) {
+				if (typeof item === 'string' && idNames.has(item)) referenced.add(item);
+			}
+			continue;
+		}
+		if (typeof value !== 'string') continue;
+		if (ID_LIST_PROPERTIES.has(key) && idNames.has(value)) referenced.add(value);
+		noteHashReferences(value, hashPattern, referenced);
+	}
+}
+
+export interface UnusedScopeNames {
+	classes: Set<string>;
+	ids: Set<string>;
+	attrs: Set<string>;
+}
+
 export function writeScopeNames(
 	node: Element,
 	shortByOriginal: Map<string, string>,
 	idNames: Set<string>,
 	hashPattern: RegExp | null,
+	unused: UnusedScopeNames = { classes: new Set(), ids: new Set(), attrs: new Set() },
 ): boolean {
 	const properties = node.properties;
 	if (!properties) return false;
@@ -100,13 +167,21 @@ export function writeScopeNames(
 	const next: Properties = {};
 	for (const [key, value] of Object.entries(properties)) {
 		const attr = astroAttributeName(key);
-		if (attr && shortByOriginal.has(attr)) {
+		if (attr && (shortByOriginal.has(attr) || unused.attrs.has(attr))) {
+			if (unused.attrs.has(attr)) {
+				changed = true;
+				continue;
+			}
 			const mapped = shortByOriginal.get(attr) ?? attr;
 			next[mapped] = value;
 			if (mapped !== attr) changed = true;
 			continue;
 		}
-		if (key === 'id' && typeof value === 'string' && idNames.has(value)) {
+		if (key === 'id' && typeof value === 'string' && (shortByOriginal.has(value) || unused.ids.has(value))) {
+			if (unused.ids.has(value)) {
+				changed = true;
+				continue;
+			}
 			const mapped = shortByOriginal.get(value) ?? value;
 			next.id = mapped;
 			if (mapped !== value) changed = true;
@@ -115,9 +190,12 @@ export function writeScopeNames(
 		if (key === 'className') {
 			const names = classNamesOf(node);
 			if (names.length > 0) {
-				const mapped = names.map((name) => shortByOriginal.get(name) ?? name);
-				next.className = mapped;
-				if (mapped.some((name, index) => name !== names[index])) changed = true;
+				const kept = names.filter((name) => !unused.classes.has(name));
+				const mapped = kept.map((name) => shortByOriginal.get(name) ?? name);
+				if (mapped.length > 0) next.className = mapped;
+				if (kept.length !== names.length || mapped.some((name, index) => name !== kept[index])) {
+					changed = true;
+				}
 				continue;
 			}
 		}
