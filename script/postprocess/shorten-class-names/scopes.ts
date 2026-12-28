@@ -173,8 +173,9 @@ export function writeScopeNames(
 				continue;
 			}
 			const mapped = shortByOriginal.get(attr) ?? attr;
-			next[mapped] = value;
-			if (mapped !== attr) changed = true;
+			// `true` serializes as a boolean attribute (`a`), not `a=""`.
+			next[mapped] = true;
+			changed = true;
 			continue;
 		}
 		if (key === 'id' && typeof value === 'string' && (shortByOriginal.has(value) || unused.ids.has(value))) {

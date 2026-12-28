@@ -2,7 +2,7 @@ import path from 'node:path';
 import { EXIT, visit } from 'unist-util-visit';
 import type { Element } from 'hast';
 import type { HtmlPluginTransformer } from '../plugins.ts';
-import { collectCssScopes, idHashPattern, renameCssScopes } from './css.ts';
+import { collectCssScopes, dropCssAttributeSelectors, idHashPattern, renameCssScopes } from './css.ts';
 import { scopeName } from './names.ts';
 import {
 	elementContainsJavaScript,
@@ -39,9 +39,11 @@ function pageCss(tree: Parameters<HtmlPluginTransformer>[0]): string {
  * JavaScript, stops. Names are then left as they are. Otherwise each name
  * that page CSS uses gets a short name in appearance order, skipping reserved
  * words, and those names are written back onto the same element and into
- * `<style>`. A class or `data-astro-cid-*` that CSS does not select is
- * removed. An id is removed only when CSS does not select it and HTML does
- * not reference it.
+ * `<style>`. A class that CSS does not select is removed. An id is removed
+ * only when CSS does not select it and HTML does not reference it. A
+ * `data-astro-cid-*` that CSS does not select is removed, and so is its
+ * selector. One that CSS does select is kept and shortened, but written as a
+ * boolean attribute (`a`) rather than an empty value (`a=""`).
  */
 export function shortenClassNames(): HtmlPluginTransformer {
 	return function shortenClassNamesTransformer(tree, file) {
@@ -111,6 +113,7 @@ export function shortenClassNames(): HtmlPluginTransformer {
 		const keptClassNames = classNames.filter((name) => !unused.classes.has(name));
 		const keptIdNames = idNames.filter((name) => !unused.ids.has(name));
 		const keptAttrNames = attrNames.filter((name) => !unused.attrs.has(name));
+		const unusedAttrNames = [...unused.attrs];
 		const keptIdSet = new Set(keptIdNames);
 		const hashPattern = idHashPattern(keptIdNames);
 		const removed = unused.classes.size + unused.ids.size + unused.attrs.size;
@@ -121,7 +124,8 @@ export function shortenClassNames(): HtmlPluginTransformer {
 			if (node.tagName !== 'style') return;
 			for (const child of node.children) {
 				if (child.type !== 'text') continue;
-				const next = renameCssScopes(child.value, shortByOriginal, keptClassNames, keptIdNames, keptAttrNames);
+				const withoutUnused = dropCssAttributeSelectors(child.value, unusedAttrNames);
+				const next = renameCssScopes(withoutUnused, shortByOriginal, keptClassNames, keptIdNames, keptAttrNames);
 				if (next !== child.value) {
 					child.value = next;
 					mutated = true;

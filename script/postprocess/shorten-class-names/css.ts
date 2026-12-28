@@ -188,6 +188,24 @@ export function collectCssScopes(
 }
 
 /**
+ * Drop attribute selectors whose names page CSS does not keep. Selectors for
+ * names that are still used stay for `renameCssScopes`. Strings and comments
+ * stay put.
+ */
+export function dropCssAttributeSelectors(css: string, attrNames: string[]): string {
+	if (attrNames.length === 0) return css;
+	const pattern = new RegExp(
+		`\\[\\s*(?:${alternation(attrNames)})(?![A-Za-z0-9_-])[^\\]]*\\]`,
+		'g',
+	);
+	return walkCss(css, (kind, slice) => {
+		if (kind !== 'selector') return slice;
+		pattern.lastIndex = 0;
+		return slice.replace(pattern, '');
+	});
+}
+
+/**
  * Replace scope names in one pass. Strings and comments stay put. `url()` is
  * not scanned for classes, but `#id` inside it is a reference and is renamed.
  * Id selectors are renamed only outside declarations, so `color:#fff` remains

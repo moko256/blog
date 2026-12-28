@@ -71,24 +71,25 @@ test('keeps shortening when the only script is a json data block', () => {
 	assert.match(html, /\.a\{color:red\}/);
 });
 
-test('reads id, then class, then astro attributes and writes them back in place', () => {
+test('reads id, then class, then astro attributes and writes them back as booleans', () => {
 	const { html, changed } = run(
 		'<!doctype html><html><head><style>#main.prose[data-astro-cid-zzz][data-astro-cid-aaa]{color:#fff}</style></head><body><div class="prose" id="main" data-astro-cid-zzz data-astro-cid-aaa></div></body></html>',
 	);
 	assert.equal(changed, true);
-	assert.match(html, /<div class="b" id="a" c="" d="">/);
+	assert.match(html, /<div class="b" id="a" c d>/);
 	assert.match(html, /#a\.b\[c\]\[d\]\{color:#fff\}/);
-	assert.doesNotMatch(html, /main|prose|data-astro-cid/);
+	assert.doesNotMatch(html, /main|prose|data-astro-cid|c=""|d=""/);
 });
 
-test('reuses a name across elements and keeps a digit-leading astro attribute', () => {
+test('reuses a name across elements and keeps a digit-leading astro attribute as a boolean', () => {
 	const { html } = run(
 		'<!doctype html><html><head><style>.title[data-astro-cid-5abc]{color:red}#sub{color:blue}</style></head><body><h1 id="heading" class="title"></h1><p class="title" id="sub" data-astro-cid-5abc></p></body></html>',
 	);
 	assert.match(html, /<h1 class="a">/);
 	assert.doesNotMatch(html, /id="heading"|id="a"/);
-	assert.match(html, /<p class="a" id="b" c="">/);
+	assert.match(html, /<p class="a" id="b" c>/);
 	assert.match(html, /\.a\[c\]\{color:red\}#b\{color:blue\}/);
+	assert.doesNotMatch(html, /data-astro-cid|c=""/);
 });
 
 test('gives one short name when the same token is both an id and a class', () => {
@@ -156,9 +157,49 @@ test('removes classes and astro attributes that page css does not select', () =>
 		'<!doctype html><html><head><style>.keep[data-astro-cid-used]{color:red}</style></head><body><p class="keep drop" data-astro-cid-used data-astro-cid-gone title="stay" data-language="lua">x</p></body></html>',
 	);
 	assert.equal(changed, true);
-	assert.match(html, /<p class="a" b="" title="stay" data-language="lua">x<\/p>/);
+	assert.match(html, /<p class="a" b title="stay" data-language="lua">x<\/p>/);
 	assert.match(html, /\.a\[b\]\{color:red\}/);
-	assert.doesNotMatch(html, /drop|gone|data-astro-cid/);
+	assert.doesNotMatch(html, /drop|gone|data-astro-cid|b=""/);
+});
+
+test('keeps a used astro attribute on html as a boolean and drops an unused one', () => {
+	const used = run(
+		'<!doctype html><html lang="ja" data-astro-cid-tldeq5d5><head><style>.title[data-astro-cid-tldeq5d5]{color:red}</style></head><body data-astro-cid-tldeq5d5><div class="title" data-astro-cid-tldeq5d5>x</div></body></html>',
+	);
+	assert.equal(used.changed, true);
+	assert.match(used.html, /<html lang="ja" a>/);
+	assert.match(used.html, /<body a>/);
+	assert.match(used.html, /<div class="b" a>x<\/div>/);
+	assert.match(used.html, /\.b\[a\]\{color:red\}/);
+	assert.doesNotMatch(used.html, /data-astro-cid|a=""/);
+
+	const unused = run(
+		'<!doctype html><html lang="ja" data-astro-cid-gone><head><style>.title{color:red}</style></head><body data-astro-cid-gone><div class="title" data-astro-cid-gone>x</div></body></html>',
+	);
+	assert.match(unused.html, /<html lang="ja">/);
+	assert.match(unused.html, /<body>/);
+	assert.match(unused.html, /<div class="a">x<\/div>/);
+	assert.match(unused.html, /\.a\{color:red\}/);
+	assert.doesNotMatch(unused.html, /data-astro-cid|gone/);
+});
+
+test('keeps a used astro selector and leaves comments and strings alone', () => {
+	const { html } = run(
+		'<!doctype html><html><head><style>/* [data-astro-cid-keep] */ .title[data-astro-cid-keep]{content:"[data-astro-cid-keep]"}</style></head><body><p class="title" data-astro-cid-keep>x</p></body></html>',
+	);
+	assert.match(html, /\/\* \[data-astro-cid-keep\] \*\//);
+	assert.match(html, /\.a\[b\]\{content:"\[data-astro-cid-keep\]"\}/);
+	assert.match(html, /<p class="a" b>x<\/p>/);
+	assert.doesNotMatch(html, /b=""/);
+});
+
+test('drops an unused astro attribute selector that css does not count as used', () => {
+	const { html } = run(
+		'<!doctype html><html><head><style>.title[ data-astro-cid-gone]{color:blue}.title[data-astro-cid-keep]{color:red}</style></head><body><p class="title" data-astro-cid-keep data-astro-cid-gone>x</p></body></html>',
+	);
+	assert.match(html, /\.a\{color:blue\}\.a\[b\]\{color:red\}/);
+	assert.match(html, /<p class="a" b>x<\/p>/);
+	assert.doesNotMatch(html, /data-astro-cid-gone|data-astro-cid-keep|b=""/);
 });
 
 test('keeps a class after the short-name mapping when css still selects it', () => {
