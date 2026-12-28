@@ -188,9 +188,9 @@ export function collectCssScopes(
 }
 
 /**
- * Drop `[data-astro-cid-*]` selectors after those attributes are removed from
- * HTML. The class or element selector that remains is enough to match.
- * Strings and comments stay put.
+ * Drop attribute selectors whose names page CSS does not keep. Selectors for
+ * names that are still used stay for `renameCssScopes`. Strings and comments
+ * stay put.
  */
 export function dropCssAttributeSelectors(css: string, attrNames: string[]): string {
 	if (attrNames.length === 0) return css;

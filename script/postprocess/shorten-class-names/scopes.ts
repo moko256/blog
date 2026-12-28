@@ -62,9 +62,9 @@ const ID_LIST_PROPERTIES = new Set([
 ]);
 
 /**
- * `data-astro-cid-*` is the attribute Astro adds to scope a style. It is not
- * written in the page HTML. hast stores it in camel case (`dataAstroCidAb12`,
- * or `dataAstroCid-5abc` when the suffix starts with a digit).
+ * `data-astro-cid-*` is the attribute that scopes a style. hast stores it in
+ * camel case (`dataAstroCidAb12`, or `dataAstroCid-5abc` when the suffix
+ * starts with a digit).
  */
 function astroAttributeName(property: string): string | undefined {
 	const name = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -167,7 +167,14 @@ export function writeScopeNames(
 	const next: Properties = {};
 	for (const [key, value] of Object.entries(properties)) {
 		const attr = astroAttributeName(key);
-		if (attr) {
+		if (attr && (shortByOriginal.has(attr) || unused.attrs.has(attr))) {
+			if (unused.attrs.has(attr)) {
+				changed = true;
+				continue;
+			}
+			const mapped = shortByOriginal.get(attr) ?? attr;
+			// `true` serializes as a boolean attribute (`a`), not `a=""`.
+			next[mapped] = true;
 			changed = true;
 			continue;
 		}

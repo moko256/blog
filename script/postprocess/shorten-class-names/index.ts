@@ -32,18 +32,18 @@ function pageCss(tree: Parameters<HtmlPluginTransformer>[0]): string {
 }
 
 /**
- * Shorten class and id names, after the rest of HTML optimization.
+ * Shorten the attributes that scope CSS, after the rest of HTML optimization.
  *
  * The first walk reads each element in type order — id, then class, then
  * `data-astro-cid-*` — and, if it finds a tag or element that contains
- * JavaScript, stops. Names are then left as they are. Otherwise each class
- * or id that page CSS uses, or that HTML still references, gets a short name
- * in appearance order, skipping reserved words, and those names are written
- * back onto the same element and into `<style>`. A class that CSS does not
- * select is removed. An id is removed only when CSS does not select it and
- * HTML does not reference it. Every `data-astro-cid-*` is removed: Astro
- * adds those attributes for scoped CSS, and the matching `[data-astro-cid-*]`
- * selectors are dropped from `<style>` so the remaining selectors still match.
+ * JavaScript, stops. Names are then left as they are. Otherwise each name
+ * that page CSS uses gets a short name in appearance order, skipping reserved
+ * words, and those names are written back onto the same element and into
+ * `<style>`. A class that CSS does not select is removed. An id is removed
+ * only when CSS does not select it and HTML does not reference it. A
+ * `data-astro-cid-*` that CSS does not select is removed, and so is its
+ * selector. One that CSS does select is kept and shortened, but written as a
+ * boolean attribute (`a`) rather than an empty value (`a=""`).
  */
 export function shortenClassNames(): HtmlPluginTransformer {
 	return function shortenClassNamesTransformer(tree, file) {
@@ -83,7 +83,7 @@ export function shortenClassNames(): HtmlPluginTransformer {
 			if (kinds.has('attr')) attrNames.push(name);
 		}
 
-		const used = collectCssScopes(pageCss(tree), classNames, idNames, []);
+		const used = collectCssScopes(pageCss(tree), classNames, idNames, attrNames);
 		const referencedIds = new Set<string>();
 		const originalHashPattern = idHashPattern(idNames);
 		visit(tree, 'element', (node) => {
@@ -93,7 +93,7 @@ export function shortenClassNames(): HtmlPluginTransformer {
 		const unused: UnusedScopeNames = {
 			classes: new Set(classNames.filter((name) => !used.classes.has(name))),
 			ids: new Set(idNames.filter((name) => !used.ids.has(name) && !referencedIds.has(name))),
-			attrs: new Set(attrNames),
+			attrs: new Set(attrNames.filter((name) => !used.attrs.has(name))),
 		};
 
 		const keptOrder = found.order.filter((name) => {
@@ -101,6 +101,7 @@ export function shortenClassNames(): HtmlPluginTransformer {
 			if (!kinds) return false;
 			if (kinds.has('class') && !unused.classes.has(name)) return true;
 			if (kinds.has('id') && !unused.ids.has(name)) return true;
+			if (kinds.has('attr') && !unused.attrs.has(name)) return true;
 			return false;
 		});
 
@@ -111,6 +112,8 @@ export function shortenClassNames(): HtmlPluginTransformer {
 
 		const keptClassNames = classNames.filter((name) => !unused.classes.has(name));
 		const keptIdNames = idNames.filter((name) => !unused.ids.has(name));
+		const keptAttrNames = attrNames.filter((name) => !unused.attrs.has(name));
+		const unusedAttrNames = [...unused.attrs];
 		const keptIdSet = new Set(keptIdNames);
 		const hashPattern = idHashPattern(keptIdNames);
 		const removed = unused.classes.size + unused.ids.size + unused.attrs.size;
@@ -121,8 +124,8 @@ export function shortenClassNames(): HtmlPluginTransformer {
 			if (node.tagName !== 'style') return;
 			for (const child of node.children) {
 				if (child.type !== 'text') continue;
-				const withoutAstro = dropCssAttributeSelectors(child.value, attrNames);
-				const next = renameCssScopes(withoutAstro, shortByOriginal, keptClassNames, keptIdNames, []);
+				const withoutUnused = dropCssAttributeSelectors(child.value, unusedAttrNames);
+				const next = renameCssScopes(withoutUnused, shortByOriginal, keptClassNames, keptIdNames, keptAttrNames);
 				if (next !== child.value) {
 					child.value = next;
 					mutated = true;
