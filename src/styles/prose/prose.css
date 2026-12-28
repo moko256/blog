@@ -156,9 +156,11 @@
 .prose img {
 	display: block;
 	margin: auto;
-	width: auto;
-	max-height: 20ic;
+	width: 100%;
+	max-height: 24ic;
 	border-radius: 0.75ic;
+	object-fit: contain;
+	background-color: var(--tertiary);
 }
 
 .prose ul {
