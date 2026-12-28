@@ -16,7 +16,6 @@ if (import.meta.env.PROD) {
 
     if (isESMImportedImage(resolvedSrc)) {
         const actualPath = (resolvedSrc as any as { fsPath: string }).fsPath;
-        console.log(actualPath);
         const burredImageBuf = await sharp(actualPath, {
             animated: false,
         })
