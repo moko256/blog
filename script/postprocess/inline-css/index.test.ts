@@ -215,6 +215,31 @@ test('passes the merged same-hierarchy css to PurgeCSS as one stylesheet', async
 	assert.deepEqual(css, [joinCss([first, second])]);
 });
 
+test('drops unused kiso file-selector-button rules after PurgeCSS', async () => {
+	const { html } = await runInline(
+		'<!doctype html><html><head><link rel="stylesheet" href="/blog/_astro/a.css"></head><body><p>file</p></body></html>',
+		{
+			'a.css':
+				'*,::before,::after,::backdrop{box-sizing:border-box}:where(button,input),::file-selector-button{border-width:1px}::placeholder{opacity:unset}',
+		},
+	);
+	assert.doesNotMatch(html, /file-selector-button/);
+	assert.doesNotMatch(html, /::placeholder/);
+	assert.match(html, /::backdrop/);
+	assert.match(html, /:before|:after|::before|::after/);
+});
+
+test('keeps kiso file-selector-button rules when the page has a file input', async () => {
+	const { html } = await runInline(
+		'<!doctype html><html><head><link rel="stylesheet" href="/blog/_astro/a.css"></head><body><input type="file"><textarea></textarea></body></html>',
+		{
+			'a.css': '::file-selector-button{border-width:1px}::placeholder{opacity:unset}',
+		},
+	);
+	assert.match(html, /::file-selector-button/);
+	assert.match(html, /::placeholder/);
+});
+
 test('inlines css as given and does not run PurgeCSS', async () => {
 	const tree = parseHtmlDocument(
 		'<!doctype html><html><head><link rel="stylesheet" href="/blog/_astro/a.css"><link rel="stylesheet" href="/blog/_astro/b.css"></head><body><p class="used">x</p></body></html>',

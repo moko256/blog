@@ -2,6 +2,7 @@ import { access, readFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { formatChange } from '../format-change.ts';
 import { stringifyHtmlDocument } from '../html.ts';
+import { dropUnusedKisoPseudoElements } from '../drop-unused-kiso-pseudos.ts';
 import { transformCss } from '../lightning.ts';
 import type { HtmlPluginTransformer } from '../plugins.ts';
 import { purgeCss } from './purge.ts';
@@ -15,9 +16,10 @@ function cssPathForHref(href: string, dist: string): string {
 
 /**
  * Merge stylesheet `<link>` tags that share a hierarchy into one CSS string,
- * pass that CSS to PurgeCSS, run the result through LightningCSS, then inline
- * it as a single `<style>`. Inlining only inserts the CSS. Link order is the
- * merge order. Repeated `style` attributes are then folded into shared classes.
+ * pass that CSS to PurgeCSS, drop kiso.css pseudo-elements the page cannot
+ * match, run the result through LightningCSS, then inline it as a single
+ * `<style>`. Inlining only inserts the CSS. Link order is the merge order.
+ * Repeated `style` attributes are then folded into shared classes.
  * CSS files are removed in `finalize`, after every page has been processed.
  *
  * Attribute-style merging stays in `mergeAttributeStyles`, which runs before
@@ -66,7 +68,8 @@ export function inlineCss({ dist, repoRoot }: { dist: string; repoRoot: string }
 
 			const css = joinCss(parts);
 			const purged = await purgeCss(css, purgeContent);
-			const transformed = transformCss(purged.css);
+			const withoutUnusedPseudos = dropUnusedKisoPseudoElements(purged.css, tree);
+			const transformed = transformCss(withoutUnusedPseudos);
 			const cssAfter = Buffer.byteLength(transformed);
 			inlinedBytes += cssAfter;
 

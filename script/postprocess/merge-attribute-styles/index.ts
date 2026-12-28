@@ -4,6 +4,7 @@ import { visit } from 'unist-util-visit';
 import type { Element, Root } from 'hast';
 import { formatChange } from '../format-change.ts';
 import { stringifyHtmlDocument } from '../html.ts';
+import { dropUnusedKisoPseudoElements } from '../drop-unused-kiso-pseudos.ts';
 import { transformCss } from '../lightning.ts';
 import type { HtmlPluginTransformer } from '../plugins.ts';
 import { mergeCss } from './css.ts';
@@ -35,8 +36,9 @@ function htmlWithoutStyleText(tree: Root): string {
 
 /**
  * Merge style rules that share a selector in the same hierarchy, then pass
- * that CSS through PurgeCSS, run the result through LightningCSS, and write
- * it back onto the same `<style>`.
+ * that CSS through PurgeCSS, drop kiso.css pseudo-elements the page cannot
+ * match, run the result through LightningCSS, and write it back onto the
+ * same `<style>`.
  *
  * A hierarchy is one stylesheet block: the top of a `<style>`, or the body of
  * one at-rule. The same selector later in that block is folded into the first
@@ -71,7 +73,7 @@ export function mergeAttributeStyles(): HtmlPluginTransformer {
 				css: [{ raw: merged }],
 				rejected: true,
 			});
-			const next = transformCss(result!.css ?? '');
+			const next = transformCss(dropUnusedKisoPseudoElements(result!.css ?? '', tree));
 			rejected += result!.rejected?.length ?? 0;
 			before += Buffer.byteLength(job.text);
 			after += Buffer.byteLength(next);
