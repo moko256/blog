@@ -3,11 +3,6 @@
 	padding-bottom: 4ic;
 	word-break: auto-phrase;
 	line-break: strict;
-	content-visibility: auto;
-}
-
-.prose > * {
-	content-visibility: auto;
 }
 
 .prose h1:not(.prose>:first-child),
