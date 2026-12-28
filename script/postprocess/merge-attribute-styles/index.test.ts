@@ -68,6 +68,14 @@ test('still writes LightningCSS output when every rule is already used once', as
 	assert.match(html, /<style>\.a\{color:red\}@media \(width>=720px\)\{:root\{font-size:1\.1em\}\}<\/style>/);
 });
 
+test('drops unused kiso file-selector-button rules after PurgeCSS', async () => {
+	const { html } = await run(
+		'<!doctype html><html><head><style>::file-selector-button{border-width:1px}::backdrop{box-sizing:border-box}</style></head><body><p>x</p></body></html>',
+	);
+	assert.doesNotMatch(html, /file-selector-button/);
+	assert.match(html, /::backdrop/);
+});
+
 test('keeps font faces and keyframes around the merged rule', async () => {
 	const { html } = await run(
 		'<!doctype html><html><head><style>@font-face{font-family:A;src:url(a.woff)}.a{color:red}@font-face{font-family:B;src:url(b.woff)}@keyframes spin{from{opacity:0}to{opacity:1}}.a{margin:0}</style></head><body><p class="a"></p></body></html>',
